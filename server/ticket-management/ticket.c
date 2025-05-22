@@ -1,0 +1,151 @@
+#include "ticket.h"
+#include <stdio.h>
+#include <string.h>
+#include <errno.h>
+#include <time.h>
+
+#include <sys/file.h> //per lock
+
+char line[2024];
+
+/*-------------------------------FIND TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+
+/*-------------------------------CREATE TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+int createTicket(const char *ticket_title, const char *ticket_description, const int ticket_priority, char *buffer, size_t bufferSize) {
+    FILE *ticketFile;
+    struct ticketRecord ticket;
+    
+    ticketFile = fopen("tickets.txt", "a+");
+    if (ticketFile == NULL) {
+        snprintf(buffer, bufferSize, "Error opening tickets file: %s", strerror(errno));
+        return -1;
+    }
+
+    if(flock(fileno(ticketFile), LOCK_EX) == -1) {
+        snprintf(buffer, bufferSize, "Error locking tickets File: %s", strerror(errno));
+        fclose(ticketFile);
+        return -1;
+    }
+
+    //TICKET_ID assegnato dal server
+    if(incrementTicketID(&ticket.ticket_id) != 0) {
+        snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to get IDs. Operation canceled.\033[0m\n");
+         //qui devo chiudere il file o va in fondo alla funzione?
+        return -1;
+    }
+
+    //TICKET_TITLE ricevuto dal client
+    snprintf(ticket.ticket_title, sizeof(ticket.ticket_title), "%s", ticket_title);
+    //TICKET_DESCRIPTION ricevuto dal client
+    snprintf(ticket.ticket_description, sizeof(ticket.ticket_description), "%s", ticket_description);
+
+    //TICKET_CREATION_DATE assegnato dal server
+    if (currentDate(ticket.ticket_creation_date, sizeof(ticket.ticket_creation_date)) != 0) {
+        snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to get current date. Operation canceled.\033[0m\n");
+        flock(fileno(ticketFile), LOCK_UN);
+        fclose(ticketFile);
+        return -1; 
+    }
+
+    TODO: //DA FARE //TICKET_PRIORITY ricevuto dal client [ma riceve un intero tra 1 e 4 e il server lo deve gestire, non può assegnare un intero, devi creare una funzione con assignPriority() che prende l'intero del client
+    //e lo trasforma in base a quello che ha messo il client in "Critical", "High", "Medium", "Low"]
+
+    if(assignPriority(ticket_priority, ticket.ticket_priority, sizeof(ticket.ticket_priority)) != 0) {
+        snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to assign priority. Operation canceled.\033[0m\n");
+        //qui devo chiudere il file o va in fondo alla funzione?
+        return -1;
+    }
+
+    snprintf(ticket.ticket_status, sizeof(ticket.ticket_status), "Open");
+    snprintf(ticket.ticket_assignedAgent, sizeof(ticket.ticket_assignedAgent), "Unassigned");
+
+    //questo per aggiungere i dati nel file tickets.txt [qui io voglio che il ticketRecord sia una linea intera quindi: "ID-%04d %s %s %s %s %s" tipo]
+    fprintf(ticketFile, "ID-%04d\n%s\n%s\n%s\n%s\n%s\n", ticket.ticket_id, ticket.ticket_title, ticket.ticket_description, ticket.ticket_creation_date, ticket.ticket_priority, ticket.ticket_status, ticket.ticket_assignedAgent);
+
+    //questo va rinviato al client
+    snprintf(buffer, bufferSize, "Ticket created successfully with ID: ID-%04d\n", ticket.ticket_id);
+    flock(fileno(ticketFile), LOCK_UN);
+    fclose(ticketFile);
+    return 0; //per convenzione è return 0; (0 è per success)
+}
+/*-------------------------------CREATE ID TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+int incrementTicketID(int *ticket_id) {
+    FILE *idTicketsFile;
+    char idBuffer[16];
+    int last_id;
+
+    //apertura file che contiene ultimo ID
+    idTicketsFile = fopen("last_ticket_id", "r+");
+
+    if(idTicketsFile == NULL) {
+        //se il file non esiste lo creiamo e inizializziamo l'id a 1
+        idTicketsFile = fopen("last_ticket_id", "w");
+
+        if(idTicketsFile == NULL) {
+            //errore di creazione file
+            return -1;
+        }
+
+        //lockare il file appena creato:
+        if(flock(fileno(idTicketsFile), LOCK_EX) == -1) {
+            fclose(idTicketsFile);
+            return -1;
+        }
+    last_id = 1; //assegno primo ID 
+
+    } else {
+        //se il file esiste, allora:
+
+        if(flock(fileno(idTicketsFile), LOCK_EX) == -1) {
+            fclose(idTicketsFile);
+            return -1;
+        }
+        //leggere valore che c'è nel file prima di incrementarlo
+        fscanf(idTicketsFile, "%d", &last_id); 
+        last_id ++;
+    }
+    //torno all'inizio del file per sovrascrivere:
+    fseek(idTicketsFile, 0, SEEK_SET);
+
+    //scrivo nuovo id nel file: 
+    fprintf(idTicketsFile, "%d", last_id);
+    flock(fileno(idTicketsFile), LOCK_UN); //sblocco file
+    fclose(idTicketsFile);
+    *ticket_id = last_id;  // Aggiorniamo il valore del ticket_id passato dalla funzione chiamante
+
+    return 0;
+}
+/*-------------------------------CURRENT DATE FOR CREATING TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+int currentDate(char *bufferCurrentDate, size_t bufferDateSize) {
+    time_t rawTime;
+    struct tm *timeInfo;
+
+    time(&rawTime); //ottieni tempo attuale, uso & perché la funzione time modifica il contenuto della variabile
+    timeInfo = localtime(&rawTime); //Converti il tempo grezzo (rawTime) in data leggibile (timeInfo)
+
+    //format "GG-MM-AAAA"
+    if(strftime(bufferCurrentDate, bufferDateSize, "%d-%m-%Y", timeInfo) == 0) {
+        return -1;
+    }
+    return 0; ///per convenzione è return 0; (0 è per success); non return 1; 
+}
+/*-------------------------------PRIORITY TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+int assignPriority(int priorityChosen, char *bufferPriority, size_t bufferPrioritySize) {
+    switch (priorityChosen) {
+    case 1:
+        snprintf(bufferPriority, bufferPrioritySize, "Critical");
+        break;
+    case 2:
+        snprintf(bufferPriority, bufferPrioritySize, "High");
+        break;
+
+    case 3:
+        snprintf(bufferPriority, bufferPrioritySize, "Medium");
+        break;
+    
+    case 4:
+        snprintf(bufferPriority, bufferPrioritySize, "Low");
+        break;
+    }
+return 0;
+}

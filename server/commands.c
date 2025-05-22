@@ -1,0 +1,50 @@
+#include "commands.h"
+#include <stdio.h>
+#include <unistd.h>
+
+void handleClientCommands(int clientSocketFd) {
+    char bufferReceivedDataFromClient[2024];
+    char bufferSendDataToClient[2024];
+
+    while (1) {
+        // Legge dati dal client
+        int byteReceivedFromClient = recv(clientSocketFd, bufferReceivedDataFromClient, sizeof(bufferReceivedDataFromClient), 0);
+        char ticket_title[50], ticket_description[200], ticket_status[10], ticket_assignedAgent[20];
+        int ticket_priority;
+
+        if (byteReceivedFromClient <= 0) {
+            perror("[ERROR]: One client has been disconnected.");
+            break;
+        }
+
+        bufferReceivedDataFromClient[byteReceivedFromClient] = '\0'; // questo perché recv non aggiunge il terminatore di stringa e serve per funzione come: strlen, strcmp, etc.
+        printf("\033[1;32m[INFO]: Received command from client: %s\033[0m\n", bufferReceivedDataFromClient); // Debug
+
+        int clientOption = bufferReceivedDataFromClient[0] - '0'; // Convert char to int
+
+        switch (clientOption)
+        {
+        case 1:
+            /* code */
+            break;
+
+        case 2:
+            /* code */
+            break;
+
+        case 3:
+            /* code */
+            break;
+
+        case 4:
+            /* code */
+            break;
+        case 5:
+            /* code */
+            break;
+
+        default:
+            break;
+        }
+    }
+}
