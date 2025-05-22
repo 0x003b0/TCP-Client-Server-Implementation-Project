@@ -1,0 +1,216 @@
+#include "commands.h"
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+#include <stdlib.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+// Ticket Data
+//char ticket_ID[10], ticket_creationDate[20]
+char ticket_title[50], ticket_description[200], ticket_priority[3], ticket_status[10], ticket_assignedAgent[20];
+char bufferSendDataToServer[500];
+char bufferReceivedDataFromServer[2024];
+
+int exitFlag = 0;
+
+void handleClientCommands(int clientSocketFd)
+{
+    char bufferInputFromUser[3];
+
+    while (!exitFlag)
+    {
+        menu();
+        int userChoice = controlInputFromUser(bufferInputFromUser);
+        memset(bufferInputFromUser, 0, sizeof(bufferInputFromUser));
+
+        if (userChoice == 0)
+        {
+            printf("\033[1;31m[ERROR]: Invalid input. Please a number between 1 and 6.\033[0m\n");
+            continue;
+        }
+
+        switch (userChoice)
+        {
+        case 1:
+            printf("\033[1;31m[ERROR]: This function is not implemented yet.\033[0m\n");
+            //findTicket(clientSocketFd);
+            break;
+        case 2:
+            createTicket(clientSocketFd, userChoice);
+            break;
+        case 3:
+            printf("\033[1;31m[ERROR]: This function is not implemented yet.\033[0m\n");
+            //assignTicket(clientSocketFd);
+            break;
+        case 4:
+            printf("\033[1;31m[ERROR]: This function is not implemented yet.\033[0m\n");
+            //modifyTicket(clientSocketFd);
+            break;
+        case 5:
+            printf("\033[1;31m[ERROR]: This function is not implemented yet.\033[0m\n");
+            //registerUser(clientSocketFd);
+            break;
+        case 6:
+            exitFlag = 1;
+            printf("\033[1;32m[INFO]: Exiting the program...\033[0m\n");
+            break;
+        }
+        memset(bufferSendDataToServer, 0, sizeof(bufferSendDataToServer));
+        memset(bufferReceivedDataFromServer, 0, sizeof(bufferReceivedDataFromServer));
+    }
+    // return; MA NON È OBBLIGATORIO oppure si? dovrebbe essere return 1; (che nei cicli while sarebbe a dire return 0 (success))
+}
+/*-------------------------------MENU---------------------------------------------------------------------------------------------------------------------------------*/
+void menu()
+{
+    printf("\n");
+    printf("=================================================\n");
+    printf("|               TICKETING SYSTEM                 |\n");
+    printf("=================================================\n");
+    printf("Please choose the operation you want to perform:\n\n");
+    printf("  [1] Consult a ticket\n");
+    printf("  [2] Create a new ticket\n");
+    printf("  [3] Assign a ticket\n");
+    printf("  [4] Modify a ticket\n");
+    printf("  [5] Register a new user\n");
+    printf("  [6] Exit\n");
+    printf("-------------------------------------------------\n");
+    printf("> Please select an option: ");
+}
+/*-------------------------------INPUT VALIDATION---------------------------------------------------------------------------------------------------------------------------------*/
+int controlInputFromUser(char *inputBuffer) {
+    if (fgets(inputBuffer, 3, stdin) != NULL) {
+        if ((inputBuffer[0] - '0') >= 1 && (inputBuffer[0] - '0') <= 6 && inputBuffer[1] == '\n') {
+            return inputBuffer[0] - '0';
+        }
+    }
+    return 0;
+}
+/*-------------------------------FIND TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+
+/*-------------------------------CREATE NEW TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+/*
+[Ticket ID]: -- questo deve essere assegnato automaticamente dal server, il client non lo vedrà
+[Ticket Title]:
+[Ticket Description]:
+[Ticket Creation Date]: -- questo deve essere assegnato automaticamente alla data odierna, il client non lo vedrà
+[Ticket Priority]:
+[Ticket Status]: -- questo deve essere assegnato automaticamente a "Open", il client in realtà non lo vedrà
+[Ticket Assigned Agent]: -- questo deve essere assegnato automaticamente al valore "Unassigned", il client non lo vedrà */
+
+void createTicket(int clientSocketFd, int userChoice) {
+    printf("\n");
+    printf("=================================================\n");
+    printf("|               CREATE NEW TICKET                |\n");
+    printf("=================================================\n");
+    printf("|      Press [0] to cancel the operation and    |\n");
+    printf("|              return to main menu              |\n");
+    printf("=================================================\n");
+
+    //RIPETE IL CICLO (CONTINUERÀ A CHIEDERE IL TITOLO FINCHÈ L'UTENTE NON INSERIRÀ QUALCOSA) SE L'UTENTE NON INSERISCE NIENTE
+
+    // TITOLO TICKET
+    do {
+        printf("> Enter Ticket Title: ");
+        fgets(ticket_title, sizeof(ticket_title), stdin);
+        ticket_title[strcspn(ticket_title, "\n")] = 0; // Remove newline character
+
+        //se l'utente inserisce 0, il ticket non viene creato e si torna al menu principale
+        if (strcmp(ticket_title, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(ticket_title, 0, sizeof(ticket_title)); // Reset ticket_title
+            backToMainMenu();
+            return;
+        }
+
+        //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
+        if (strlen(ticket_title) != 0) {
+            break;
+        }
+
+        printf("\033[1;31m[ERROR]: Ticket title cannot be empty.\033[0m\n");
+    } while (1);
+
+    // DESCRIZIONE TICKET
+    do {
+        printf("> Enter Ticket Description: ");
+        fgets(ticket_description, sizeof(ticket_description), stdin);
+        ticket_description[strcspn(ticket_description, "\n")] = 0; 
+
+        if (strcmp(ticket_description, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(ticket_description, 0, sizeof(ticket_description)); 
+            backToMainMenu();
+            return;
+        }
+
+        if (strlen(ticket_description) != 0){
+            break;
+        }
+
+        printf("\033[1;31m[ERROR]: Ticket description cannot be empty.\033[0m\n");
+    } while (1);
+
+    // PRIORITÀ TICKET
+    int priorityChosen;
+    do {
+        printf("Choose a Ticket Priority:\n");
+        printf("[1] Critical / [2] High / [3] Medium / [4] Low\n");
+        printf("> Enter Ticket Priority: ");
+
+        memset(ticket_priority, 0, sizeof(ticket_priority)); // Reset ticket_priority nel caso l'user sbagli dopo perché tanto ritorna qui
+        fgets(ticket_priority, sizeof(ticket_priority), stdin);
+        ticket_priority[strcspn(ticket_priority, "\n")] = 0; // Remove newline
+
+        if (strcmp(ticket_priority, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(ticket_priority, 0, sizeof(ticket_priority)); 
+            backToMainMenu();
+            return;
+        }
+
+        if (strlen(ticket_priority) == 0) {
+            printf("\033[1;31m[ERROR]: Ticket priority cannot be empty.\033[0m\n");
+            continue;
+        }
+
+        if (!isNumber(ticket_priority)) {
+            printf("\033[1;31m[ERROR]: Please enter a valid number (1-4).\033[0m\n");
+            continue;
+        }
+
+        priorityChosen = atoi(ticket_priority); // Convert string to integer (perché fgets legge stringa non int)
+
+        if (priorityChosen < 1 || priorityChosen > 4) {
+            printf("\033[1;31m[ERROR]: Invalid choice. Please select 1, 2, 3, or 4.\033[0m\n");
+        } else {
+            break;
+        }
+    } while (1);
+
+
+    //userChoise va mandato al server per sapere che operazione deve eseguire
+    snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s|%s|%d", userChoice, ticket_title, ticket_description, priorityChosen);
+    send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
+    recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
+    // Print the server's response
+    printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
+    /*
+    la risposta del server sarà:
+    [SERVER RESPONSE]:
+    [SUCCESS]: Ticket with [ID_appena_creato] created successfully.
+    */
+}
+/*-------------------------------BACK TO MAIN MENU---------------------------------------------------------------------------------------------------------------------------------*/
+void backToMainMenu() {
+    printf("\033[1;32m[INFO]: Operation canceled. Returning to main menu...\033[0m\n");
+    sleep(1);
+}
+
+/*-------------------------------CONTROL IF IS A NUMBER---------------------------------------------------------------------------------------------------------------------------------*/
+int isNumber(const char *str) {
+    for (int i = 0; str[i] != '\0'; i++) {
+        if (!isdigit((unsigned char)str[i])) {
+            return 0;  // se trovi un carattere non numerico, non è un numero valido [0 = false in questo caso]
+        }
+    }
+    return 1; // tutti i caratteri sono cifre [1 = true, in questo caso]
+}
