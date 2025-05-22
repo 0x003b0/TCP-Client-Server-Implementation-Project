@@ -1,0 +1,317 @@
+PROGETTO SO:
+
+Si realizzi, tramite socket del dominio AF INET, una infrastruttura per la realizzazione, gestione e consultazione di un sistema di richieste di supporto (Sistema di ticketing - Help Desk) che includa i seguenti componenti:
+
+----------------------------------------------------------------------------------------
+Server: 
+
+si occupa di accettare connessioni da parte di client e di gestire le relative richieste di supporto (ticket) mediante un sistema di ticketing.
+Ogni ticket è rappresentato da un record che contiene le informazioni che includono (almeno):
+• Il titolo;
+• la descrizione del problema;
+• data di creazione;
+• la priorità;
+• lo stato (aperto, in corso, chiuso);
+• l'agente assegnato alla risoluzione.
+Il Server gestisce inoltre l'autenticazione degli utenti tramite login. Solo gli agenti di supporto autorizzati possono modificare i ticket (modificare lo stato, modificare/assegnare la priorità, ecc.), mentre i client standard possono esclusivamente inviare nuove richieste e visualizzare lo stato delle richieste inviate.
+
+----------------------------------------------------------------------------------------
+Client: 
+
+si connette al server e interagisce con il sistema di ticketing.
+Vi sono 2 tipologie di utenti: i client standard e gli agenti di supporto autorizzati.
+Ai client standard è permesso:
+• invio di nuove richieste (ticket);
+• consultazione delle richieste esistenti (tramite ricerca per campi).
+ 
+Agli agenti di supporto, previa autenticazione, è permesso:
+• assegnare ticket ad agenti;
+• modificare lo stato di un ticket (in corso, chiuso) e la priorità.
+Il funzionamento di base del software sarà dunque il seguente: viene mandato in esecuzione il server, che rimane in attesa di informazioni da parte dei client. Vengono poi avviati alcuni processi client che richiedono la connessione al server. I client, una volta avviati, si connettono al server e scelgono l’operazione da effettuare mediante un menu interattivo: per inviare, consultare e modificare i ticket (in particolare, la modifica necessita di autenticazione).
+Si gestiscano inoltre alcune situazioni di errore che si possono verificare più frequentemente, quali ad esempio: uso di una sintassi scorretta, ricerca di record inesistenti, errori di rete, tentativi di accesso non autorizzato, ecc.
+Si considerino anche eventuali estensioni della descrizione di base di cui sopra, come ad esempio: la gestione delle priorità della coda dei ticket, l’utilizzo di una interfaccia grafica, ecc.
+
+FUNZIONAMENTO:
+1) Partenza del server che rimane in attesa di connessioni da parte dei client.
+2) Avvio di uno o più client che si connettono al server.
+3) Appena connesso, il client attraverso un menu interattivo può scegliere 
+l’operazione da effettuare (in modo che il server capisca cosa voglia fare il client):
+TICKETING SYSTEM:
+Please choose the operation you want to perform:
+[1] Consult a ticket
+[2] Create a new ticket
+[3] Assign a ticket 
+[4] Modify a ticket
+[5] Exit
+
+------------------------------------------------------------------------------------------------------------------------------------
+-----------> ** Se pigiato [1], il client vorrà consultare un ticket tramite il suo ID:
+Verrà restituito al client:
+CONSULT A TICKET:
+Please insert the ticket ID:
+[Ticket ID]:    
+**nota:il client salva nel buffer con snprintf() l'ID e li invia tramite send() al server.**
+
+-->Se il client non inserisce nulla e preme invio, il server restituirà:
+⚠️ [INFO]: Ticket ID cannot be empty. {Marcato in arancione!}
+
+Il client inserirà il ticket ID e pigiando invio, il server restituirà:
+-->Se il ID esiste, restituirà, per esempio:
+[Ticket ID]: ID010120231
+[Ticket Title]: Malware Detection
+[Ticket Description]: Has been detected a malware on the client system
+[Ticket Creation Date]: 2023-01-01
+[Ticket Priority]: High
+[Ticket Status]: In Progress
+[Ticket Assigned Agent]: Agent 1
+
+{[valore] dovrà avere valore verde solo i campi tra parentesi quadre]}
+
+**sotto: non rilevante per la programmazione del client, deve solo ricevere la risposta tramite recv() e stamparla nel terminale con printf()**
+-->Se il ID non esiste, il SERVER restituirà (non il client):
+❌ [INFO]: Ticket with ID [ID] not found. {Marcato in rosso!} e torna al menu principale
+
+------------------------------------------------------------------------------------------------------------------------------------
+-----------> ** Se pigiato [2], il client vorrà creare un ticket:
+Verrà restituito al client:
+[Ticket ID]: -- questo deve essere assegnato automaticamente dal server, il client non lo vedrà
+[Ticket Title]:
+[Ticket Description]:
+[Ticket Creation Date]: -- questo deve essere assegnato automaticamente alla data odierna, il client non lo vedrà
+[Ticket Priority]:
+[Ticket Status]: -- questo deve essere assegnato automaticamente a "Open", il client in realtà non lo vedrà
+[Ticket Assigned Agent]: -- questo deve essere assegnato automaticamente al valore "Unassigned", il client non lo vedrà 
+
+quindi alla fine il client vedrà solo:
+CREATE A TICKET: [or press [0] to cancel the operation (e torna al menu principale)]
+[Ticket Title]:
+[Ticket Description]:
+[Ticket Priority]:
+
+e il client man mano compilerà i campi richiesti, se un campo lo lascia vuoto (vuoto + invio), dovrà avvertire 
+il client che il campo è vuoto e dovrà essere ricompilato (solo il campo lasciato vuoto e andare avanti con gli altri campi):
+⚠️ [INFO]: Ticket Title cannot be empty. {Marcato in arancione!} e lo richieede di nuovo
+⚠️ [INFO]: Ticket Description cannot be empty. {Marcato in arancione!} e lo richiede di nuovo
+⚠️ [INFO]: Ticket Priority cannot be empty. {Marcato in arancione!} e lo richiede di nuovo
+
+**importante: Nel momento in cui il client arriverà a compilare il campo [Ticket Priority], il client prima di scegliere verdrà:
+[Ticket Priority] deve essere un numero compreso tra 1 e 5, ovvero:
+Please choose the ticket priority:
+[1] Low
+[2] Medium
+[3] High
+[4] Urgent
+[5] Critical
+e il client dovrà scegliere uno tra i seguenti valori sopra elencati, altrimenti il server restituirà:
+⚠️ [INFO]: Ticket Priority must be between 1 and 5. {Marcato in arancione!} e mostra di nuovo la lista delle priorità
+
+ Dopo che il client ha compilato tutti i campi, il client li salva nel buffer con snprintf()e li invierà tramite send() al server.
+ **sotto: non rilevante per la programmazione del client, deve solo ricevere la risposta tramite recv() e stamparla nel terminale con printf()**
+ Se la richiesta è andata a buon fine, il server restituirà :
+✅ [SUCCESS]: Ticket with ID [ID] created successfully. {Marcato in verde!}
+
+**nota: anche se il client ha compilato il primo campo e poi vuole annullare l'operazione, pigiando [0], annullerà il salvataggio del ticket e tornerà al menu principale**
+------------------------------------------------------------------------------------------------------------------------------------
+-----------> ** Se pigiato [3], il client vorrà assegnare un ticket:
+Qui è importante che il client sia un agente autorizzato, altrimenti non potrà procedere.
+Verrà restituito al client:
+Please Authenticate yourself for ticket assignment or press [0] to cancel the operation (e il client torna al menu principale):
+[Username]:
+[Password]:
+
+[Username], [Password] in grassetto!
+
+--> Se il client non inserisce nulla e preme invio, il client restituirà (non il server):
+⚠️ [INFO]: Username cannot be empty. {Marcato in arancione!}
+⚠️ [INFO]: Password cannot be empty. {Marcato in arancione!}
+
+Il client inserirà il username e password e pigiando invio, il server restituirà:
+--> Se l'username e password sono corretti, restituirà:
+✅ [SUCCESS]: Authenticated successfully. {Marcato in verde!} 
+ASSIGN A TICKET: [or press [0] to cancel the operation (e torna al menu principale prima dell'autenticazione)]
+Please insert the ticket ID:
+[Ticket ID]:
+
+--> Se il client non inserisce nulla e preme invio, il client restituirà (non il server):
+⚠️ [INFO]: Ticket ID cannot be empty. {Marcato in arancione!}
+
+Il client inserirà il ticket ID (il client li salva nel buffer con snprintf()e li invierà tramite send() al server) e pigiando invio, il server restituirà:
+--> Se il ID esiste, restituirà:
+[Ticket ID]: ID010120231
+[Ticket Title]: Malware Detection
+[Ticket Description]: Has been detected a malware on the client system
+[Ticket Creation Date]: 2023-01-01
+[Ticket Priority]: High
+[Ticket Status]: Open
+[Ticket Assigned Agent]: Unassigned
+
+{[valore] dovrà avere valore verde]}
+
+ **sotto: non rilevante per la programmazione del client, deve solo ricevere la risposta tramite recv() e stamparla nel terminale con printf()**
+--> Se il ID non esiste, restituirà:
+❌ [INFO]: Ticket with ID [ID] not found. {Marcato in rosso!} e torna al menu principale
+
+Il client dovrà inserire il nome dell'agente a cui assegnare il ticket e il client visualizzerà:
+ASSIGN A TICKET:
+Please chose the agent to assign the ticket:
+[1] Agent 1
+[2] Agent 2
+[3] Agent 3
+[4] Agent 4
+[5] Agent 5
+
+Se il client non inserisce nulla e preme invio, il client restituirà (non il server):
+⚠️ [INFO]: Agent cannot be empty. {Marcato in arancione!} e lo richiede di nuovo
+e mostra di nuovo la lista degli agenti
+
+Il client dovrà scegliere uno tra i seguenti valori sopra elencati, altrimenti il client restituirà (non il server):
+⚠️ [INFO]: Agent selection must be between 1 and 5. {Marcato in arancione!} e lo richiede di nuovo
+e mostra di nuovo la lista degli agenti
+
+Dopo che il client ha compilato tutti i campi, li salva nel buffer con snprintf()e li invierà tramite send() al server. Il server restituirà:
+ **sotto: non rilevante per la programmazione del client, deve solo ricevere la risposta tramite recv() e stamparla nel terminale con printf()**
+✅ [SUCCESS]: Ticket with ID [ID] assigned to [Agent]. {Marcato in verde!} e restituisce il ticket aggiornato:
+[Ticket ID]: ID010120231
+[Ticket Title]: Malware Detection
+[Ticket Description]: Has been detected a malware on the client system
+[Ticket Creation Date]: 2023-01-01
+[Ticket Priority]: High
+[Ticket Status]: Open
+[Ticket Assigned Agent]: {Agente assegnato dal client}
+
+{[valore] dovrà avere valore verde!}
+
+**nota anche se il ticket è già assegnato ad un agente, il client potrà comunque assegnarlo ad un altro agente.**
+
+------------------------------------------------------------------------------------------------------------------------------------
+-----------> ** Se pigiato [4], il client vorrà modificare un ticket:
+Qui è importante che il client sia un agente autorizzato, altrimenti non potrà procedere.
+Verrà restituito al client:
+Please Authenticate yourself for ticket modification or press [0] to cancel the operation (e il client torna al menu principale):
+[Username]:
+[Password]:
+
+--> Se il client non inserisce nulla e preme invio, il client restituirà (non il server):
+⚠️ [INFO]: Username cannot be empty. {Marcato in arancione!} e lo richiede di nuovo
+⚠️ [INFO]: Password cannot be empty. {Marcato in arancione!} e lo richiede di nuovo
+
+Il client inserirà il username e password e pigiando invio, il client restituirà (non il server):
+--> Se l'username e password sono corretti, restituirà:
+Authenticated successfully. {Marcato in verde!} 
+**a questo punto il client è autenticato e può modificare i ticket, inserisce l'ID**
+MODIFY A TICKET: [or press [0] to cancel the operation (e torna al menu principale prima dell'autenticazione)]
+Please insert the ticket ID:
+[Ticket ID]:
+
+--> Se il client non inserisce nulla e preme invio, il client restituirà (non il server):
+⚠️ [INFO]: Ticket ID cannot be empty. {Marcato in arancione!} e richiede di inserire di nuovo il ticket ID
+Il client inserirà il ticket ID (il client li salva nel buffer con snprintf()e li invierà tramite send() al server) e pigiando invio, il server restituirà:
+--> Se il ID esiste, restituirà:
+[Ticket ID]: ID010120231
+[Ticket Title]: Malware Detection
+[Ticket Description]: Has been detected a malware on the client system
+[Ticket Creation Date]: 2023-01-01
+[Ticket Priority]: High
+[Ticket Status]: In Progress
+[Ticket Assigned Agent]: Agent 3
+
+{[valore] dovrà avere valore verde!}
+
+**A questo punto il client potrà modificare il ticket, quindi il client visualizzerà:**
+Please choose the field to modify or press [0] to cancel the operation:
+[1] Ticket Priority
+[2] Ticket Status
+
+Se il client non inserisce nulla e preme invio, il client restituirà (non il server):
+⚠️ [INFO]: Field cannot be empty. {Marcato in arancione!} e mostra di nuovo la lista dei campi da modificare
+Il client dovrà scegliere uno tra i seguenti valori sopra elencati, altrimenti il client restituirà:
+⚠️ [INFO]: Field selection must be between 1 or 2. {Marcato in arancione!} e mostra di nuovo la lista dei campi da modificare
+
+-> Se il client sceglie [1]: verrà azzerata la priorità (oppure sovrascritta dipende vedremo) e il client visualizzerà:
+Please choose the new ticket priority or press [0] to cancel the operation (e torna al menu precedente, non al menu principale):
+[1] Low
+[2] Medium
+[3] High
+[4] Urgent
+[5] Critical
+
+⚠️ [INFO]: Ticket Priority cannot be empty. {Marcato in arancione!} e mostra di nuovo la lista dei campi da modificare
+⚠️ [INFO]: Field selection must be between 1 and 5. {Marcato in arancione!} e mostra di nuovo la lista dei campi da modificare
+
+Dopo aver scelto la priorità, il server restituirà:
+✅ [SUCCESS]: Ticket priority updated successfully. {Marcato in verde!} e restituisce il ticket aggiornato:
+[Ticket ID]: ID010120231
+[Ticket Title]: Analyze Phishing Mail
+[Ticket Description]: CEO has been receiving phishing emails, please analyze them
+[Ticket Creation Date]: 2023-01-01
+[Ticket Priority]: Critical
+[Ticket Status]: In Progress
+[Ticket Assigned Agent]: Agent 3
+
+{[Ticket Priority] dovrà avere valore verde! mentre gli altri valori dovranno essere bianchi!}
+
+-> Se il client sceglie [2]: verrà azzerato lo stato del ticket (oppure sovrascritta dipende vedremo) e il client visualizzerà:
+Please insert the new ticket status or press [0] to cancel the operation (e torna al menu precedente, non al menu principale):
+[1] Open
+[2] In Progress
+[3] Closed
+
+--> Se il client non inserisce nulla e preme invio, il client restituirà:
+⚠️ [INFO]: Ticket Status cannot be empty. {Marcato in arancione!} e lo richiede di nuovo
+⚠️ [INFO]: Ticket Priority must be between 1 and 5. {Marcato in arancione!} e mostra di nuovo la lista delle priorità
+
+Il client dovrà inserire il nuovo stato del ticket (il client li salva nel buffer con snprintf()e li invierà tramite send() al server) e pigiando invio, il server restituirà:
+**sotto: non rilevante per la programmazione del client, deve solo ricevere la risposta tramite recv() e stamparla nel terminale con printf()**
+✅ [SUCCESS]: Ticket status updated successfully. {Marcato in verde!} e restituisce il ticket aggiornato:
+TICKET UPDATED:
+[Ticket ID]: ID010120231
+[Ticket Title]: Analyze Phishing Mail
+[Ticket Description]: CEO has been receiving phishing emails, please analyze them
+[Ticket Creation Date]: 2023-01-01
+[Ticket Priority]: Critical
+[Ticket Status]: Closed
+[Ticket Assigned Agent]: Agent 1
+
+{[Ticket Status] dovrà avere valore verde! mentre gli altri valori dovranno essere bianchi!}
+
+------------------------------------------------------------------------------------------------------------------------------------
+-----------> ** Se pigiato [5], il client vorrà registrare un nuovo utente (però dovrà farlo solo un amministratore (basta eseguire il server con un utente amministratore e non con un utente normale):
+Il client visualizzerà:
+Please register a new user or press [0] to cancel the operation (e torna al menu principale):
+[Username]:
+[Password]:
+
+
+Se il client non inserisce nulla e preme invio, il server restituirà:
+⚠️ [INFO]: Username cannot be empty. {Marcato in arancione!} e lo richiede di nuovo
+⚠️ [INFO]: Password cannot be empty. {Marcato in arancione!} e lo richiede di nuovo
+
+Il client inserirà il username e password e invierà tramite send() al server  restituirà:
+✅ [SUCCESS]: User registered successfully. {Marcato in verde!} e torna al menu principale
+**sotto: non rilevante per la programmazione del client, deve solo ricevere la risposta tramite recv() e stamparla nel terminale con printf()**
+
+------------------------------------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------------------------
+** Se pigiato [6], il client vorrà uscire:
+Il client visualizzerà:
+Are you sure you want to exit? (y/n):
+
+Se il client non inserisce nulla e preme invio, il server restituirà:
+⚠️ [INFO]: Exit confirmation cannot be empty. {Marcato in arancione!} e lo richiede di nuovo
+Il client dovrà scegliere uno tra i seguenti valori sopra elencati, altrimenti il server restituirà:
+⚠️ [INFO]: Exit confirmation must be either "y" or "n". {Marcato in arancione!} e lo richiede di nuovo
+
+-->Se selezionato "y" (solo se "y" il client salva nel buffer con snprintf() e lo invierà tramite send() al server), il client visualizzerà:
+✅ [SUCCESS]: Exiting the application. {Marcato in verde!} e chiude il client
+--> Altrimenti, se selezionato "n", il client tornerà al menu principale (e non invia nulla al server)
+------------------------------------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------------------------
+
+
+4) Il client invia la richiesta al server (tramite numero) in un buffer tramite send()
+**nota: pulisci buffer ogni volta che invii una richiesta al server**
+5) Il server riceve la richiesta tramite buffer e la legge con recv()
+È importante che il server sia sempre in ascolto sul buffer, quindi deve controllare che i byte nel buffer siano > 0
+**nota: pulisci buffer ogni volta che ricevi una richiesta dal client**
+6) Il server elabora la richiesta.
+7) Il server restituisce la risposta al client e la visualizza nel terminale
