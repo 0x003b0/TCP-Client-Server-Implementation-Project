@@ -1,4 +1,7 @@
 #include "commands.h"
+#include "ticket-management/ticket.h"
+#include <string.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <sys/types.h>
@@ -26,19 +29,34 @@ void handleClientCommunications(int clientSocketFd) {
 
         bufferReceivedDataFromClient[byteReceivedFromClient] = '\0'; // questo perché recv non aggiunge il terminatore di stringa e serve per funzione come: strlen, strcmp, etc.
         printf("\033[1;32m[INFO]: Received command from client: %s\033[0m\n", bufferReceivedDataFromClient); // Debug
+        //i dati li riceve cosi: sceltanumero|dato1|dato2|numeropriorità
 
-        int clientOption = bufferReceivedDataFromClient[0] - '0'; // Convert char to int
+        int clientOption = bufferReceivedDataFromClient[0] - '0'; // Convert char to int 
 
-        switch (clientOption)
-        {
+        switch (clientOption) {
         case 1:
             /* code */
             break;
 
-        case 2:
-            /* code */
-            break;
+        case 2: {
+            //CREATE TICKET
+            //divido dati usando strtok()
+            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
+            extractData = strtok(NULL, "|"); //extractData = dato1
+            snprintf(ticket_title, sizeof(ticket_title), "%s", extractData); //copio il valore di extractData=dato1 in ticket_title
+            extractData = strtok(NULL, "|"); //extractData = dato2
+            snprintf(ticket_description, sizeof(ticket_description), "%s", extractData);
+            extractData = strtok(NULL, "|"); //extractData = numeropriorità
+            ticket_priority = atoi(extractData);
 
+            createTicket(ticket_title, ticket_description, ticket_priority, bufferSendDataToClient, sizeof(bufferSendDataToClient));
+
+            send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
+            
+            memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
+            memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
+            break;
+        }
         case 3:
             /* code */
             break;

@@ -47,7 +47,7 @@ int createTicket(const char *ticket_title, const char *ticket_description, const
         return -1; 
     }
 
-    TODO: //DA FARE //TICKET_PRIORITY ricevuto dal client [ma riceve un intero tra 1 e 4 e il server lo deve gestire, non può assegnare un intero, devi creare una funzione con assignPriority() che prende l'intero del client
+    //DA FARE //TICKET_PRIORITY ricevuto dal client [ma riceve un intero tra 1 e 4 e il server lo deve gestire, non può assegnare un intero, devi creare una funzione con assignPriority() che prende l'intero del client
     //e lo trasforma in base a quello che ha messo il client in "Critical", "High", "Medium", "Low"]
 
     if(assignPriority(ticket_priority, ticket.ticket_priority, sizeof(ticket.ticket_priority)) != 0) {
@@ -59,11 +59,19 @@ int createTicket(const char *ticket_title, const char *ticket_description, const
     snprintf(ticket.ticket_status, sizeof(ticket.ticket_status), "Open");
     snprintf(ticket.ticket_assignedAgent, sizeof(ticket.ticket_assignedAgent), "Unassigned");
 
-    //questo per aggiungere i dati nel file tickets.txt [qui io voglio che il ticketRecord sia una linea intera quindi: "ID-%04d %s %s %s %s %s" tipo]
-    fprintf(ticketFile, "ID-%04d\n%s\n%s\n%s\n%s\n%s\n", ticket.ticket_id, ticket.ticket_title, ticket.ticket_description, ticket.ticket_creation_date, ticket.ticket_priority, ticket.ticket_status, ticket.ticket_assignedAgent);
+    //aggiunge dati nel file ticket.txt cosi: 
+    //ID-0001|Malware Found|A malware has been found...|01-12-2025|High|Open|Unassigned
+    fprintf(ticketFile, "ID-%04d|%s|%s|%s|%d|%s|%s\n",
+        ticket.ticket_id,
+        ticket.ticket_title,
+        ticket.ticket_description,
+        ticket.ticket_creation_date,
+        ticket.ticket_priority,
+        ticket.ticket_status,
+        ticket.ticket_assignedAgent);
 
     //questo va rinviato al client
-    snprintf(buffer, bufferSize, "Ticket created successfully with ID: ID-%04d\n", ticket.ticket_id);
+    snprintf(buffer, bufferSize, "\033[1;32m[SUCCESS]: Ticket created successfully with ID: ID-%04d\033[0m\n", ticket.ticket_id);
     flock(fileno(ticketFile), LOCK_UN);
     fclose(ticketFile);
     return 0; //per convenzione è return 0; (0 è per success)

@@ -133,7 +133,7 @@ void createTicket(int clientSocketFd, int userChoice) {
 
     // DESCRIZIONE TICKET
     do {
-        printf("> Enter Ticket Description: ");
+        printf("\033[1m> Enter Ticket Description:\033[0m ");
         fgets(ticket_description, sizeof(ticket_description), stdin);
         ticket_description[strcspn(ticket_description, "\n")] = 0; 
 
@@ -155,7 +155,7 @@ void createTicket(int clientSocketFd, int userChoice) {
     do {
         printf("Choose a Ticket Priority:\n");
         printf("[1] Critical / [2] High / [3] Medium / [4] Low\n");
-        printf("> Enter Ticket Priority: ");
+        printf("\033[1m> Enter Ticket Priority:\033[0m ");
 
         memset(ticket_priority, 0, sizeof(ticket_priority)); // Reset ticket_priority nel caso l'user sbagli dopo perché tanto ritorna qui
         fgets(ticket_priority, sizeof(ticket_priority), stdin);
