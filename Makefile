@@ -60,7 +60,7 @@ clean:
 # Regola principale
 all: $(SERVER_EXECUTABLE) $(CLIENT_EXECUTABLE)
 	@echo "Compilazione completata!"
-	@echo "Esegui il server con: ./server/serverExe"
-	@echo "Esegui il client con: ./client/clientExe"
+	@echo "Esegui il server con: ./server/serverExe <PORT>"
+	@echo "Esegui il client con: ./client/clientExe <IP_SERVER> <PORT>"
 	
 

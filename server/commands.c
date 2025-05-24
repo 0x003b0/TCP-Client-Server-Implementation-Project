@@ -1,8 +1,10 @@
 #include "commands.h"
 #include <stdio.h>
 #include <unistd.h>
+#include <sys/types.h>
+#include <sys/socket.h>
 
-void handleClientCommands(int clientSocketFd) {
+void handleClientCommunications(int clientSocketFd) {
     char bufferReceivedDataFromClient[2024];
     char bufferSendDataToClient[2024];
 
@@ -12,8 +14,13 @@ void handleClientCommands(int clientSocketFd) {
         char ticket_title[50], ticket_description[200], ticket_status[10], ticket_assignedAgent[20];
         int ticket_priority;
 
-        if (byteReceivedFromClient <= 0) {
+        /*if (byteReceivedFromClient <= 0) {
             perror("[ERROR]: One client has been disconnected.");
+            break;
+        }*/
+
+        if (byteReceivedFromClient <= 0) {
+            printf("[INFO]: One client has been disconnected.\n"); 
             break;
         }
 

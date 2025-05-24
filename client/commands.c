@@ -66,7 +66,7 @@ void menu()
 {
     printf("\n");
     printf("=================================================\n");
-    printf("|               TICKETING SYSTEM                 |\n");
+    printf("|               TICKETING SYSTEM                |\n");
     printf("=================================================\n");
     printf("Please choose the operation you want to perform:\n\n");
     printf("  [1] Consult a ticket\n");
@@ -76,7 +76,7 @@ void menu()
     printf("  [5] Register a new user\n");
     printf("  [6] Exit\n");
     printf("-------------------------------------------------\n");
-    printf("> Please select an option: ");
+    printf("\033[1m> Please select an option:\033[0m ");
 }
 /*-------------------------------INPUT VALIDATION---------------------------------------------------------------------------------------------------------------------------------*/
 int controlInputFromUser(char *inputBuffer) {
@@ -102,7 +102,7 @@ int controlInputFromUser(char *inputBuffer) {
 void createTicket(int clientSocketFd, int userChoice) {
     printf("\n");
     printf("=================================================\n");
-    printf("|               CREATE NEW TICKET                |\n");
+    printf("|               CREATE NEW TICKET               |\n");
     printf("=================================================\n");
     printf("|      Press [0] to cancel the operation and    |\n");
     printf("|              return to main menu              |\n");
@@ -112,7 +112,7 @@ void createTicket(int clientSocketFd, int userChoice) {
 
     // TITOLO TICKET
     do {
-        printf("> Enter Ticket Title: ");
+        printf("\033[1m> Enter Ticket Title:\033[0m ");
         fgets(ticket_title, sizeof(ticket_title), stdin);
         ticket_title[strcspn(ticket_title, "\n")] = 0; // Remove newline character
 
