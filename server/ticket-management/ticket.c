@@ -30,7 +30,9 @@ int createTicket(const char *ticket_title, const char *ticket_description, const
     //TICKET_ID assegnato dal server
     if(incrementTicketID(&ticket.ticket_id) != 0) {
         snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to get IDs. Operation canceled.\033[0m\n");
-         //qui devo chiudere il file o va in fondo alla funzione?
+        //qui chiudo il file ticket.txt perchè se incrementTicketID fallisce, resta aperto! 
+        flock(fileno(ticketFile), LOCK_UN);
+        fclose(ticketFile);
         return -1;
     }
 
@@ -61,7 +63,7 @@ int createTicket(const char *ticket_title, const char *ticket_description, const
 
     //aggiunge dati nel file ticket.txt cosi: 
     //ID-0001|Malware Found|A malware has been found...|01-12-2025|High|Open|Unassigned
-    fprintf(ticketFile, "ID-%04d|%s|%s|%s|%d|%s|%s\n",
+    fprintf(ticketFile, "ID-%04d|%s|%s|%s|%s|%s|%s\n",
         ticket.ticket_id,
         ticket.ticket_title,
         ticket.ticket_description,
@@ -157,5 +159,3 @@ int assignPriority(int priorityChosen, char *bufferPriority, size_t bufferPriori
     }
 return 0;
 }
-
-//ecco fatto
