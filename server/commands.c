@@ -14,7 +14,7 @@ void handleClientCommunications(int clientSocketFd) {
     while (1) {
         // Legge dati dal client
         int byteReceivedFromClient = recv(clientSocketFd, bufferReceivedDataFromClient, sizeof(bufferReceivedDataFromClient), 0);
-        char ticket_title[50], ticket_description[200], ticket_status[10], ticket_assignedAgent[20];
+        char ticket_title[50],ticket_ID[10], ticket_description[200], ticket_status[10], ticket_assignedAgent[20];
         int ticket_priority;
 
         /*if (byteReceivedFromClient <= 0) {
@@ -36,9 +36,17 @@ void handleClientCommunications(int clientSocketFd) {
         switch (clientOption) {
         case 1:
             //FIND TICKET
-            
-            break;
+            //divido dati usando strtok()
+            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
+            extractData = strtok(NULL, "|"); //extractData = dato1 che sarebbe l'id
+            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=dato1 in ticket_ID
 
+            findTicket(ticket_ID, bufferSendDataToClient, sizeof(bufferSendDataToClient));
+            send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
+            
+            memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
+            memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
+            break;
         case 2: {
             //CREATE TICKET
             //divido dati usando strtok()

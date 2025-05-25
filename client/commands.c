@@ -159,9 +159,6 @@ void findTicket(int clientSocketFd, int userChoice) {
     [SERVER RESPONSE]:
     [SUCCESS]: Ticket with [ID_ticket inserito dall'utente] found:
     */
-
-
-
 }
 
 /*-------------------------------CREATE NEW TICKET---------------------------------------------------------------------------------------------------------------------------------*/
