@@ -49,7 +49,7 @@ int createTicket(const char *ticket_title, const char *ticket_description, const
         return -1; 
     }
 
-    //DA FARE //TICKET_PRIORITY ricevuto dal client [ma riceve un intero tra 1 e 4 e il server lo deve gestire, non può assegnare un intero, devi creare una funzione con assignPriority() che prende l'intero del client
+    //TICKET_PRIORITY ricevuto dal client [ma riceve un intero tra 1 e 4 e il server lo deve gestire, funzione con assignPriority() che prende l'intero del client
     //e lo trasforma in base a quello che ha messo il client in "Critical", "High", "Medium", "Low"]
 
     if(assignPriority(ticket_priority, ticket.ticket_priority, sizeof(ticket.ticket_priority)) != 0) {
