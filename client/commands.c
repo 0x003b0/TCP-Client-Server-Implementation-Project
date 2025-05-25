@@ -47,8 +47,7 @@ void handleClientCommands(int clientSocketFd)
             //modifyTicket(clientSocketFd);
             break;
         case 5:
-            printf("\033[1;31m[ERROR]: This function is not implemented yet.\033[0m\n");
-            //registerUser(clientSocketFd);
+            registerUser(clientSocketFd, userChoice);
             break;
         case 6:
             exitFlag = 1;
@@ -281,6 +280,17 @@ void assignTicket(int clientSocketFd, int userChoice) {
     printf("|              return to main menu              |\n");
     printf("=================================================\n");
 
+    /* 
+    1) autenticazione
+    2) ricerca del ticket per poi mostrarlo (poi dopo è più facile da modificare)
+    3) Richiede tra le opzioni, a chi vuoi che venga assegnato tipo:
+    [1] Mario Rossi
+    [2] Giulia Verdi
+    [3] Caterina Bianchi
+    [4] Matteo Neri
+    ... 
+    */
+
     // ID TICKET
     do {
         /*
@@ -325,6 +335,8 @@ void assignTicket(int clientSocketFd, int userChoice) {
         printf("\033[1;31m[ERROR]: Ticket ID cannot be empty.\033[0m\n");
     } while (1);
 
+    // a chi vuoi assegnarlo?
+
 
 }
 
@@ -344,3 +356,77 @@ int isNumber(const char *str) {
     }
     return 1; // tutti i caratteri sono cifre [1 = true, in questo caso]
 }
+
+/*-------------------------------[5]REGISTRAZIONE UTENTE---------------------------------------------------------------------------------------------------------------------------------*/
+void registerUser(int clientSocketFd, int userChoice) {
+
+    char username[50], password[100];
+    //char bufferRegisterNewUser[256];
+
+    printf("\n");
+    printf("=================================================\n");
+    printf("|             NEW USER REGISTRATION             |\n");
+    printf("=================================================\n");
+    printf("|      Press [0] to cancel the operation and    |\n");
+    printf("|              return to main menu              |\n");
+    printf("=================================================\n");
+
+    do {
+        printf("\033[1m> Enter New Username:\033[0m ");
+        //questo non ha memset, perchè?
+        fgets(username, sizeof(username), stdin);
+        username[strcspn(username, "\n")] = 0; // Remove newline character
+
+        //se l'utente inserisce 0, il ticket non viene creato e si torna al menu principale
+        if (strcmp(ticket_title, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(ticket_title, 0, sizeof(ticket_title)); // Reset ticket_title
+            backToMainMenu();
+            return;
+        }
+
+        //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
+        if (strlen(username) != 0) {
+            break;
+        }
+
+        printf("\033[1;31m[ERROR]: Username field cannot be empty.\033[0m\n");
+    } while (1);
+
+    do {
+        printf("\033[1m> Enter New Password:\033[0m ");
+        //questo non ha memset, perchè?
+        fgets(password, sizeof(password), stdin);
+        password[strcspn(password, "\n")] = 0; // Remove newline character
+
+        //se l'utente inserisce 0, il ticket non viene creato e si torna al menu principale
+        if (strcmp(ticket_title, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(ticket_title, 0, sizeof(ticket_title)); // Reset ticket_title
+            backToMainMenu();
+            return;
+        }
+
+        //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
+        if (strlen(password) != 0) {
+            break;
+        }
+
+        printf("\033[1;31m[ERROR]: Password field cannot be empty.\033[0m\n");
+    } while (1);
+
+    //userChoise va mandato al server per sapere che operazione deve eseguire
+    snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s|%s", userChoice, username, password);
+    send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
+    recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
+    // Print the server's response
+    printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
+    /*
+    la risposta del server sarà:
+    [SERVER RESPONSE]:
+    [SUCCESS]: New user registrated successfully.
+    */
+
+    //TODO: AGGIUNGERE IN MAKEFILE! :D E POI VEDERE SE FUNZIONA.
+    //LATO CLIENT FATTO, ORA FAI LATO SERVER
+}
+
+/*-------------------------------AUTENTICAZIONE UTENTE---------------------------------------------------------------------------------------------------------------------------------*/
