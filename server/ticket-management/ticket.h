@@ -14,24 +14,25 @@ ticketRecord:
 */
 
 struct ticketRecord {
-    int ticket_id; //ID-NNNN e poi in una funzione metto ID + ticket_id che incrementa..? e poi quando stampo printf("ID-%04d\n", ticket.ticket_id);
-    char ticket_title[50]; // titolo del ticket
-    char ticket_description[200]; // descrizione del ticket
-    char ticket_creation_date[11]; // data di creazione del ticket
-    char ticket_priority[10]; // priorità del ticket
-    char ticket_status[15]; // stato del ticket
-    char ticket_assignedAgent[50]; // agente assegnato al ticket
+    int ticket_id;
+    char ticket_title[50];
+    char ticket_description[200];
+    char ticket_creation_date[11];
+    char ticket_priority[10];
+    char ticket_status[15];
+    char ticket_assignedAgent[50];
 };
 
-/*
-LE FACCIO DI TIPO int PER GESTIRE MEGLIO GLI ERRORI
-*/
 
-//TODO: int findTicket(int clientSocketFd, int userChoice);
+//LE FACCIO DI TIPO int PER GESTIRE MEGLIO GLI ERRORI
+
+int findTicket(const char *ticket_id, char *buffer, size_t bufferSize);
 int createTicket(const char *ticket_title, const char *ticket_description, const int ticket_priority, char *buffer, size_t bufferSize);
 //TODO: int assignTicket(int clientSocketFd, int userChoice);
 //TODO: int modifyTicket(int clientSocketFd, int userChoice);
 //TODO: int registerUser(int clientSocketFd, int userChoice);
+
+int printTicket(const char *ticketLine, char *buffer, size_t bufferSize);
 
 int incrementTicketID(int *ticket_id);
 int currentDate(char *bufferCurrentDate, size_t bufferDateSize);

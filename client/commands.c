@@ -89,6 +89,7 @@ int controlInputFromUser(char *inputBuffer) {
 }
 /*-------------------------------FIND TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 
+
 /*-------------------------------CREATE NEW TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 /*
 [Ticket ID]: -- questo deve essere assegnato automaticamente dal server, il client non lo vedrà
@@ -204,7 +205,6 @@ void backToMainMenu() {
     printf("\033[1;32m[INFO]: Operation canceled. Returning to main menu...\033[0m\n");
     sleep(1);
 }
-
 /*-------------------------------CONTROL IF IS A NUMBER---------------------------------------------------------------------------------------------------------------------------------*/
 int isNumber(const char *str) {
     for (int i = 0; str[i] != '\0'; i++) {

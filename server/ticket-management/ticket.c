@@ -9,7 +9,30 @@
 char line[2024];
 
 /*-------------------------------FIND TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+int findTicket(const char *ticket_id, char *buffer, size_t bufferSize) {
+    //apre il file solo il lettura "r"
 
+    FILE *ticketFile;
+    struct ticketRecord ticket;
+
+    ticketFile = fopen("tickets.txt", "r");
+    if (ticketFile == NULL) {
+        snprintf(buffer, bufferSize, "Error opening tickets file: %s", strerror(errno));
+        return -1;
+    }
+
+    //cerca l'id corrispondente (è all'inizio di ogni riga e finisce con il char "|")
+    //se lo trova: esegue printTicket();
+    //se non lo trova, stampa: [INFO]: Ticket with ID-XXXX inserted not found. 
+
+    //so che ogni linea, ovvero ogni ticket è della forma:
+    //ID-0001|Malware Found|A malware has been found...|01-12-2025|High|Open|Unassigned
+    //quindi in realtà mi basterebbe leggere il primo campo di ogni linea fino a "|" e poi andare fino a "\n" per leggere il prossimo ID, come faccio? è abbastanza efficiente?
+
+
+
+
+}
 
 /*-------------------------------CREATE TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 int createTicket(const char *ticket_title, const char *ticket_description, const int ticket_priority, char *buffer, size_t bufferSize) {
@@ -125,6 +148,34 @@ int incrementTicketID(int *ticket_id) {
     *ticket_id = last_id;  // Aggiorniamo il valore del ticket_id passato dalla funzione chiamante
 
     return 0;
+}
+
+/*-------------------------------PRINT INFO TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+//questa funzione serve per findTicket() sopra
+
+int printTicket(const char *ticketLine, char *buffer, size_t bufferSize) {
+    //questa funzione deve stampare solo e soltanto la linea dell'ID trovato (ovvero la riga nel formato, come segue è un esempio):
+    /*
+    [Ticket ID]: ID-NNNN
+    [Ticket Title]: "Malware Detection"
+    [Ticket Description]: "Has been detected a malware on the client system"
+    [Ticket Creation Date]: DD-MM-YYYY
+    [Ticket Priority]: "Critical/High/Medium/Low"
+    [Ticket Status]: "Open/In Progress/Closed"
+    [Ticket Assigned Agent]: "Unassigned/Agent Name"
+*/
+
+    char receivedLine[2024], *fields[7]; //7 campi nel ticket
+    
+
+    //riceve una riga:
+    //faccio una copia della riga ricevuta da findTicket() (ticketLine) dentro receivedLine, per non toccare l’originale
+    snprintf(receivedLine, sizeof(receivedLine), "%s", ticketLine);
+
+
+
+
+
 }
 /*-------------------------------CURRENT DATE FOR CREATING TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 int currentDate(char *bufferCurrentDate, size_t bufferDateSize) {
