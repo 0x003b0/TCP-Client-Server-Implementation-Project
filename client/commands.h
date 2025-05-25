@@ -18,5 +18,6 @@ void createTicket(int clientSocketFd, int userChoice); //qui userChoise viene pa
 //void registerUser(int clientSocketFd);
 void backToMainMenu();
 int isNumber(const char *str);
+//int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize);
 
 #endif

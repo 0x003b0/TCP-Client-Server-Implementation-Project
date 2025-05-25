@@ -159,7 +159,6 @@ void findTicket(int clientSocketFd, int userChoice) {
     [SUCCESS]: Ticket with [ID_ticket inserito dall'utente] found:
     */
 }
-
 /*-------------------------------CREATE NEW TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 /*
 [Ticket ID]: -- questo deve essere assegnato automaticamente dal server, il client non lo vedrà
