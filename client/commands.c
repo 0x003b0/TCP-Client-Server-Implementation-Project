@@ -98,8 +98,7 @@ void findTicket(int clientSocketFd, int userChoice) {
 
     // ID TICKET
     do {
-        printf("Ticket ID Format:\n");
-        printf("<ID-[number]> for example: ID-0007, ID-0010, ...\n");
+        printf("Ticket ID Format: <ID-[4 digit number]> (e.g., ID-0007, ID-0010, ...)\n");
         printf("\033[1m> Enter Ticket ID:\033[0m ");
 
         memset(ticket_ID, 0, sizeof(ticket_ID)); // Reset ticket_ID nel caso l'user sbagli dopo perché tanto ritorna qui

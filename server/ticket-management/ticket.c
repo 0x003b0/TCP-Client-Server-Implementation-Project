@@ -14,11 +14,9 @@ int findTicket(const char *ticket_id, char *buffer, size_t bufferSize) {
 
     ticketFile = fopen("tickets.txt", "r");
     if (ticketFile == NULL) {
-        snprintf(buffer, bufferSize, "Error opening tickets file: %s", strerror(errno));
+        snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Error opening tickets file: %s\033[0m", strerror(errno));
         return -1;
     }
-
-    //ID-0001|Malware Found|A malware has been found...|01-12-2025|High|Open|Unassigned
 
     memset(line, 0, sizeof(line));
 
@@ -27,16 +25,14 @@ int findTicket(const char *ticket_id, char *buffer, size_t bufferSize) {
         if(strncmp(line, ticket_id, strlen(ticket_id)) == 0 && line[strlen(ticket_id)] == '|') {
             //se lo trova:
             fclose(ticketFile);
-            //qui forse è return printTicket(line, buffer, bufferSize); però togli return 0 sotto? non so... 
             printTicket(line, buffer, bufferSize);
             return 0;
         }
     }
-    snprintf(buffer, bufferSize, "\033[1;33m[INFO]: Ticket with ID '%s' not found.\033[0m\n", ticket_id);
+    snprintf(buffer, bufferSize, "\033[1;38;5;208m[INFO]: Ticket with ID '%s' not found.\033[0m\n", ticket_id);
     fclose(ticketFile);
     return -1;
 }
-
 /*-------------------------------CREATE TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 int createTicket(const char *ticket_title, const char *ticket_description, const int ticket_priority, char *buffer, size_t bufferSize) {
     FILE *ticketFile;
@@ -189,6 +185,8 @@ int printTicket(const char *ticketLine, char *buffer, size_t bufferSize) {
         snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Malformed ticket data.\033[0m\n");
         return -1;
     }
+
+    //snprintf(buffer, bufferSize, "\033[1;32m[SUCCESS]: Ticket created successfully with ID: ID-%04d\033[0m\n", ticket.ticket_id);
 
     snprintf(buffer, bufferSize,
     "\033[1;34m[Ticket ID]:\033[0m %s\n"
