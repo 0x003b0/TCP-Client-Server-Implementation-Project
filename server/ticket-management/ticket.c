@@ -10,8 +10,6 @@ char line[5000];
 
 /*-------------------------------FIND TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 int findTicket(const char *ticket_id, char *buffer, size_t bufferSize) {
-    //apre il file solo il lettura "r"
-
     FILE *ticketFile;
 
     ticketFile = fopen("tickets.txt", "r");
@@ -20,19 +18,13 @@ int findTicket(const char *ticket_id, char *buffer, size_t bufferSize) {
         return -1;
     }
 
-    //cerca l'id corrispondente (è all'inizio di ogni riga e finisce con il char "|")
-    //se lo trova: esegue printTicket();
-    //se non lo trova, stampa: [INFO]: Ticket with ID-XXXX inserted not found. 
-
-    //so che ogni linea, ovvero ogni ticket è della forma:
     //ID-0001|Malware Found|A malware has been found...|01-12-2025|High|Open|Unassigned
-    //quindi in realtà mi basterebbe leggere il primo campo di ogni linea fino a "|" e poi andare fino a "\n" per leggere il prossimo ID, come faccio? è abbastanza efficiente?
 
     memset(line, 0, sizeof(line));
 
     while (fgets(line, sizeof(line), ticketFile)) {
         //Controlla se l’inizio della riga corrisponde a ticket_id, e che dopo ci sia un "|"
-        if(strncmp(line, ticket_id, strlen(ticket_id)) == 0 && line[strlen(ticket_id)] == "|") {
+        if(strncmp(line, ticket_id, strlen(ticket_id)) == 0 && line[strlen(ticket_id)] == '|') {
             //se lo trova:
             fclose(ticketFile);
             //qui forse è return printTicket(line, buffer, bufferSize); però togli return 0 sotto? non so... 

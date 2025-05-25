@@ -29,26 +29,31 @@ void handleClientCommunications(int clientSocketFd) {
 
         bufferReceivedDataFromClient[byteReceivedFromClient] = '\0'; // questo perché recv non aggiunge il terminatore di stringa e serve per funzione come: strlen, strcmp, etc.
         printf("\033[1;32m[INFO]: Received command from client: %s\033[0m\n", bufferReceivedDataFromClient); // Debug
-        //i dati li riceve cosi: sceltanumero|dato1|dato2|numeropriorità
 
         int clientOption = bufferReceivedDataFromClient[0] - '0'; // Convert char to int 
 
         switch (clientOption) {
-        case 1:
+        case 1: {
             //FIND TICKET
+            // il server in questo caso riceverà i dati cosi: sceltanumero|idticketdacercare
             //divido dati usando strtok()
             char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
             extractData = strtok(NULL, "|"); //extractData = dato1 che sarebbe l'id
             snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=dato1 in ticket_ID
 
+            printf("[DEBUG]: ticket_ID='%s'\n", ticket_ID); //debug
+            
             findTicket(ticket_ID, bufferSendDataToClient, sizeof(bufferSendDataToClient));
             send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
             
             memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
             memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
+            memset(ticket_ID, 0, sizeof(ticket_ID));
             break;
+        }
         case 2: {
             //CREATE TICKET
+            //il server in questo caso riceverà i dati cosi: sceltanumero|titoloticket|descrizioneticket|numeropriorità
             //divido dati usando strtok()
             char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
             extractData = strtok(NULL, "|"); //extractData = dato1
@@ -64,6 +69,9 @@ void handleClientCommunications(int clientSocketFd) {
             
             memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
             memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
+            memset(ticket_title, 0, sizeof(ticket_title));
+            memset(ticket_description, 0, sizeof(ticket_description));
+            ticket_priority = 0;
             break;
         }
         case 3:
