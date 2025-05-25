@@ -1,3 +1,0 @@
-- [ ] Definire funzioni in ```client > commands.h```  
-- [ ] Importa ```commands.h``` in ```client > commands.c```  
-- [ ] Scrivere le funzioni in ```client > commands.c```  
