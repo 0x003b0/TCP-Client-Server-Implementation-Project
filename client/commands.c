@@ -9,8 +9,8 @@
 // Ticket Data
 //char ticket_ID[10], ticket_creationDate[20]
 char ticket_title[50], ticket_description[200], ticket_priority[3], ticket_status[10], ticket_assignedAgent[20];
-char bufferSendDataToServer[500];
-char bufferReceivedDataFromServer[2024];
+char bufferSendDataToServer[2024];
+char bufferReceivedDataFromServer[5000];
 
 int exitFlag = 0;
 

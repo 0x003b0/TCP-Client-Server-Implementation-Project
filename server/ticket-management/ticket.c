@@ -6,7 +6,7 @@
 
 #include <sys/file.h> //per lock
 
-char line[2024];
+char line[5000];
 
 /*-------------------------------FIND TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 int findTicket(const char *ticket_id, char *buffer, size_t bufferSize) {
@@ -165,17 +165,48 @@ int printTicket(const char *ticketLine, char *buffer, size_t bufferSize) {
     [Ticket Assigned Agent]: "Unassigned/Agent Name"
 */
 
-    char receivedLine[2024], *fields[7]; //7 campi nel ticket
-    
+    char receivedLine[5000], *fields[7]; //7 campi nel ticket
+    int i = 0;
 
     //riceve una riga:
     //faccio una copia della riga ricevuta da findTicket() (ticketLine) dentro receivedLine, per non toccare l’originale
     snprintf(receivedLine, sizeof(receivedLine), "%s", ticketLine);
 
+    //spezza la riga ricevuto in campi 
+    char *field = strtok(receivedLine, "|"); //prende il primo campo prima del carattere "|""
+    while (field != NULL && i < 7) {
+        fields[i++] = field;
+        field = strtok(NULL, "|");
+    }
 
+    /*codice sopra (ciclo farà questo):
+    ticketLine = "ID-0001|Crash app|Errore su login|2024-01-01|Alta|Aperto|Marco"
+    → fields[0] = "ID-0001"
+    → fields[1] = "Crash app"
+    → fields[2] = "Errore su login"
+    → fields[3] = "2024-01-01"
+    → fields[4] = "Alta"
+    → fields[5] = "Aperto"
+    → fields[6] = "Marco"
+    */
 
+    if (i != 7) {
+        snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Malformed ticket data.\033[0m\n");
+        return -1;
+    }
 
+    snprintf(buffer, bufferSize,
+    "\033[1;34m[Ticket ID]:\033[0m %s\n"
+    "\033[1;34m[Ticket Title]:\033[0m %s\n"
+    "\033[1;34m[Ticket Description]:\033[0m %s\n"
+    "\033[1;34m[Ticket Creation Date]:\033[0m %s\n"
+    "\033[1;34m[Ticket Priority]:\033[0m %s\n"
+    "\033[1;34m[Ticket Status]:\033[0m %s\n"
+    "\033[1;34m[Ticket Assigned Agent]:\033[0m %s\n",
+    fields[0], fields[1], fields[2], fields[3],
+    fields[4], fields[5], fields[6]);
 
+    return 0;
 }
 /*-------------------------------CURRENT DATE FOR CREATING TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 int currentDate(char *bufferCurrentDate, size_t bufferDateSize) {

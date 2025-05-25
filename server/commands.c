@@ -9,7 +9,7 @@
 
 void handleClientCommunications(int clientSocketFd) {
     char bufferReceivedDataFromClient[2024];
-    char bufferSendDataToClient[2024];
+    char bufferSendDataToClient[5000];
 
     while (1) {
         // Legge dati dal client
