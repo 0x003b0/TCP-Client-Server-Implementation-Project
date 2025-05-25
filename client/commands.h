@@ -13,7 +13,7 @@ int controlInputFromUser(char *bufferInputFromUser);
 // Funzioni utili al client per inviare le richieste al server
 void findTicket(int clientSocketFd, int userChoice);
 void createTicket(int clientSocketFd, int userChoice); //qui userChoise viene passato al server perchè gli serve anche a lui
-//void assignTicket(int clientSocketFd);
+void assignTicket(int clientSocketFd, int userChoice);
 //void modifyTicket(int clientSocketFd);
 //void registerUser(int clientSocketFd);
 void backToMainMenu();

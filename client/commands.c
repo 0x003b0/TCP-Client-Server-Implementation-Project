@@ -271,6 +271,65 @@ void createTicket(int clientSocketFd, int userChoice) {
     [SUCCESS]: Ticket with [ID_appena_creato] created successfully.
     */
 }
+/*-------------------------------[3] ASSIGN A TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+void assignTicket(int clientSocketFd, int userChoice) {
+    printf("\n");
+    printf("=================================================\n");
+    printf("|                 ASSIGN A TICKET               |\n");
+    printf("=================================================\n");
+    printf("|      Press [0] to cancel the operation and    |\n");
+    printf("|              return to main menu              |\n");
+    printf("=================================================\n");
+
+    // ID TICKET
+    do {
+        /*
+            RICORDATI CHE PRIMA SI DEVE AUTENTICARE!
+        */
+        printf("Ticket ID Format: <ID-[4 digit number]> (e.g., ID-0007, ID-0010, ...)\n");
+        printf("\033[1m> To Assign an Agent, First Enter Ticket ID:\033[0m ");
+
+        memset(ticket_ID, 0, sizeof(ticket_ID)); // Reset ticket_ID nel caso l'user sbagli dopo perché tanto ritorna qui
+
+        fgets(ticket_ID, sizeof(ticket_ID), stdin);
+        ticket_ID[strcspn(ticket_ID, "\n")] = 0; 
+
+        if (strcmp(ticket_ID, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(ticket_ID, 0, sizeof(ticket_ID)); // Reset ticket_title
+            backToMainMenu();
+            return;
+        }
+        
+        if (strlen(ticket_ID) != 0) {
+            if(ticket_ID[0] != 'I' || ticket_ID[1] != 'D' || ticket_ID[2] != '-') {
+                printf("\033[1;31m[ERROR]: Ticket ID must start with 'ID-'.\033[0m\n");
+                continue;
+            }
+
+            if(strlen(ticket_ID) != 7) {
+                printf("\033[1;31m[ERROR]: Ticket ID must be exactly 7 characters long (example: ID-0001).\033[0m\n");
+                continue;
+            }
+
+            char numberPart[5]; 
+            strncpy(numberPart, ticket_ID + 3, 4);
+            numberPart[4] = '\0'; 
+
+            if(!isNumber(numberPart)) {
+                printf("\033[1;31m[ERROR]: The last 4 characters must be digits.\033[0m\n");
+                continue;
+            }
+            break;
+        }
+
+        printf("\033[1;31m[ERROR]: Ticket ID cannot be empty.\033[0m\n");
+    } while (1);
+
+
+}
+
+
+
 /*-------------------------------BACK TO MAIN MENU---------------------------------------------------------------------------------------------------------------------------------*/
 void backToMainMenu() {
     printf("\033[1;32m[INFO]: Operation canceled. Returning to main menu...\033[0m\n");
