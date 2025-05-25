@@ -39,5 +39,5 @@ int addUser(const char *username, const char *password, char *buffer, size_t buf
     //invia dati al client:
     snprintf(buffer, bufferSize, "\033[1;32m[SUCCESS]: New user registrated successfully.\033[0m\n");
     fclose(usersFile);
-    return 0; //0 sta per success
+return 0; //0 sta per success
 }

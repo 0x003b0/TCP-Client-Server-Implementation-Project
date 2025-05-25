@@ -1,5 +1,7 @@
 #include "commands.h"
 #include "ticket-management/ticket.h"
+#include "users-management/user-registration/registration.h"
+#include "users-management/user-authentication/authentication.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
