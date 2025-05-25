@@ -7,8 +7,8 @@
 #include <unistd.h>
 
 // Ticket Data
-//char ticket_ID[10], ticket_creationDate[20]
-char ticket_title[50], ticket_description[200], ticket_priority[3], ticket_status[10], ticket_assignedAgent[20];
+//ticket_creationDate[20]
+char ticket_title[50], ticket_ID[10], ticket_description[200], ticket_priority[3], ticket_status[10], ticket_assignedAgent[20];
 char bufferSendDataToServer[2024];
 char bufferReceivedDataFromServer[5000];
 
@@ -33,8 +33,7 @@ void handleClientCommands(int clientSocketFd)
         switch (userChoice)
         {
         case 1:
-            printf("\033[1;31m[ERROR]: This function is not implemented yet.\033[0m\n");
-            //findTicket(clientSocketFd);
+            findTicket(clientSocketFd, userChoice);
             break;
         case 2:
             createTicket(clientSocketFd, userChoice);
@@ -88,7 +87,82 @@ int controlInputFromUser(char *inputBuffer) {
     return 0;
 }
 /*-------------------------------FIND TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+void findTicket(int clientSocketFd, int userChoice) {
+    printf("\n");
+    printf("=================================================\n");
+    printf("|                   FIND TICKET                 |\n");
+    printf("=================================================\n");
+    printf("|      Press [0] to cancel the operation and    |\n");
+    printf("|              return to main menu              |\n");
+    printf("=================================================\n");
 
+    // ID TICKET
+    do {
+        printf("Ticket ID Format:\n");
+        printf("<ID-[number]> for example: ID-0007, ID-0010, ...\n");
+        printf("\033[1m> Enter Ticket ID:\033[0m ");
+
+        memset(ticket_ID, 0, sizeof(ticket_ID)); // Reset ticket_ID nel caso l'user sbagli dopo perché tanto ritorna qui
+
+        fgets(ticket_ID, sizeof(ticket_ID), stdin);
+        ticket_ID[strcspn(ticket_ID, "\n")] = 0; // Remove newline character
+
+        //se l'utente inserisce 0, il ticket non viene cercato e si torna al menu principale
+        if (strcmp(ticket_ID, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(ticket_ID, 0, sizeof(ticket_ID)); // Reset ticket_title
+            backToMainMenu();
+            return;
+        }
+
+        //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene perchè avrà inserito il ticket ID
+        //però qui sotto va anche controllato questo:
+        
+        if (strlen(ticket_ID) != 0) {
+            //qui il controllo 
+            //deve controllare che l'input sia ID-NNNN
+
+            //inizia controllando il primo char sia "I", il secondo sia "D", il terzo sia "-", il quarto, quinto, sesto, settimo siano numeri (va sanificato bene!)
+            if(ticket_ID[0] != 'I' || ticket_ID[1] != 'D' || ticket_ID[2] != '-') {
+                printf("\033[1;31m[ERROR]: Ticket ID must start with 'ID-'.\033[0m\n");
+                continue;
+            }
+
+            //controllo lunghezza totale
+            if(strlen(ticket_ID) != 7) {
+                printf("\033[1;31m[ERROR]: Ticket ID must be exactly 7 characters long (example: ID-0001).\033[0m\n");
+                continue;
+            }
+
+            // Estraggo i 4 caratteri numerici in una stringa temporanea
+            char numberPart[5]; // 4 cifre + terminatore '\0'
+            strncpy(numberPart, ticket_ID + 3, 4);
+            numberPart[4] = '\0'; // Assicurati che la stringa sia terminata
+
+            if(!isNumber(numberPart)) {
+                printf("\033[1;31m[ERROR]: The last 4 characters must be digits.\033[0m\n");
+                continue;
+            }
+            break;
+        }
+
+        printf("\033[1;31m[ERROR]: Ticket ID cannot be empty.\033[0m\n");
+    } while (1);
+
+    //userChoise va mandato al server per sapere che operazione deve eseguire
+    snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s", userChoice, ticket_ID);
+    send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
+    recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
+    // Print the server's response
+    printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
+    /*
+    la risposta del server sarà:
+    [SERVER RESPONSE]:
+    [SUCCESS]: Ticket with [ID_ticket inserito dall'utente] found:
+    */
+
+
+
+}
 
 /*-------------------------------CREATE NEW TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 /*
@@ -114,6 +188,7 @@ void createTicket(int clientSocketFd, int userChoice) {
     // TITOLO TICKET
     do {
         printf("\033[1m> Enter Ticket Title:\033[0m ");
+        //questo non ha memset, perchè?
         fgets(ticket_title, sizeof(ticket_title), stdin);
         ticket_title[strcspn(ticket_title, "\n")] = 0; // Remove newline character
 
@@ -135,6 +210,7 @@ void createTicket(int clientSocketFd, int userChoice) {
     // DESCRIZIONE TICKET
     do {
         printf("\033[1m> Enter Ticket Description:\033[0m ");
+        //questo non ha memset, perchè?
         fgets(ticket_description, sizeof(ticket_description), stdin);
         ticket_description[strcspn(ticket_description, "\n")] = 0; 
 

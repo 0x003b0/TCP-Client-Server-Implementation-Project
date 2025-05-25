@@ -35,7 +35,8 @@ void handleClientCommunications(int clientSocketFd) {
 
         switch (clientOption) {
         case 1:
-            /* code */
+            //FIND TICKET
+            
             break;
 
         case 2: {

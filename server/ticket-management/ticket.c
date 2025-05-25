@@ -13,7 +13,6 @@ int findTicket(const char *ticket_id, char *buffer, size_t bufferSize) {
     //apre il file solo il lettura "r"
 
     FILE *ticketFile;
-    struct ticketRecord ticket;
 
     ticketFile = fopen("tickets.txt", "r");
     if (ticketFile == NULL) {
@@ -29,9 +28,21 @@ int findTicket(const char *ticket_id, char *buffer, size_t bufferSize) {
     //ID-0001|Malware Found|A malware has been found...|01-12-2025|High|Open|Unassigned
     //quindi in realtà mi basterebbe leggere il primo campo di ogni linea fino a "|" e poi andare fino a "\n" per leggere il prossimo ID, come faccio? è abbastanza efficiente?
 
+    memset(line, 0, sizeof(line));
 
-
-
+    while (fgets(line, sizeof(line), ticketFile)) {
+        //Controlla se l’inizio della riga corrisponde a ticket_id, e che dopo ci sia un "|"
+        if(strncmp(line, ticket_id, strlen(ticket_id)) == 0 && line[strlen(ticket_id)] == "|") {
+            //se lo trova:
+            fclose(ticketFile);
+            //qui forse è return printTicket(line, buffer, bufferSize); però togli return 0 sotto? non so... 
+            printTicket(line, buffer, bufferSize);
+            return 0;
+        }
+    }
+    snprintf(buffer, bufferSize, "\033[1;33m[INFO]: Ticket with ID '%s' not found.\033[0m\n", ticket_id);
+    fclose(ticketFile);
+    return -1;
 }
 
 /*-------------------------------CREATE TICKET---------------------------------------------------------------------------------------------------------------------------------*/
@@ -79,6 +90,8 @@ int createTicket(const char *ticket_title, const char *ticket_description, const
     if(assignPriority(ticket_priority, ticket.ticket_priority, sizeof(ticket.ticket_priority)) != 0) {
         snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to assign priority. Operation canceled.\033[0m\n");
         //qui devo chiudere il file o va in fondo alla funzione?
+        flock(fileno(ticketFile), LOCK_UN);
+        fclose(ticketFile);
         return -1;
     }
 
@@ -155,16 +168,6 @@ int incrementTicketID(int *ticket_id) {
 
 int printTicket(const char *ticketLine, char *buffer, size_t bufferSize) {
     //questa funzione deve stampare solo e soltanto la linea dell'ID trovato (ovvero la riga nel formato, come segue è un esempio):
-    /*
-    [Ticket ID]: ID-NNNN
-    [Ticket Title]: "Malware Detection"
-    [Ticket Description]: "Has been detected a malware on the client system"
-    [Ticket Creation Date]: DD-MM-YYYY
-    [Ticket Priority]: "Critical/High/Medium/Low"
-    [Ticket Status]: "Open/In Progress/Closed"
-    [Ticket Assigned Agent]: "Unassigned/Agent Name"
-*/
-
     char receivedLine[5000], *fields[7]; //7 campi nel ticket
     int i = 0;
 
