@@ -1,7 +1,7 @@
 #include "authentication.h"
 #include <stdio.h>
 #include <string.h>     
-#include <errno.h>   
+#include <errno.h>  
 
 char lineFile[200]; //o piu? sapendo che username[50], password[100].
 
@@ -10,7 +10,6 @@ int logIn(const char *username, const char *password, char *buffer, size_t buffe
     char *fileUsername, *filePassword;
 
     //se l'utente è admin apre admin-credentials.txt se invece è normale allora deve aprire users.txt:
-
     if(strcmp(username, "admin") == 0) {
         usersFile = fopen("admin-credentials.txt", "r");
     } else {
@@ -21,9 +20,6 @@ int logIn(const char *username, const char *password, char *buffer, size_t buffe
         snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Error opening users authentication file: %s\033[0m", strerror(errno));
         return -1;
     }
-
-    //se l'utente è "admin" allora, deve aprire admin-credentials.txt:
-    
 
     //adesso bisogna comparare username e password.
     //ogni userRecord è in una linea e sono salvati cosi: 

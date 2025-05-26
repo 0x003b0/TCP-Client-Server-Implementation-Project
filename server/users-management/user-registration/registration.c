@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <string.h>     // per strerror()
 #include <errno.h>      // per errno
-#include <unistd.h>     // per getuid()
 
 char line[150];
 
