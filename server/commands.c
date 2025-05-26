@@ -99,6 +99,26 @@ void handleClientCommunications(int clientSocketFd) {
             memset(password, 0, sizeof(password));
             break;
         }
+        case 6: {
+            //AUTHENTICATION USER 
+            // lo riceve cosi il server: 6|username_value_auth|passw_value_auth
+            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
+            extractData = strtok(NULL, "|"); //extractData = username
+            snprintf(username, sizeof(username), "%s", extractData); //copio il valore di extractData=username in username
+            extractData = strtok(NULL, "|"); //extractData = password
+            snprintf(password, sizeof(password), "%s", extractData); //copio il valore di extractData=password in password
+
+            //addUser(username, password, bufferSendDataToClient, sizeof(bufferSendDataToClient));
+            
+            send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
+            
+            memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
+            memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
+            memset(username, 0, sizeof(username));
+            memset(password, 0, sizeof(password));
+            break;
+        }
+
         default:
             break;
         }

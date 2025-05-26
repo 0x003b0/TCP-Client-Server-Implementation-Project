@@ -356,7 +356,6 @@ int isNumber(const char *str) {
     }
     return 1; // tutti i caratteri sono cifre [1 = true, in questo caso]
 }
-
 /*-------------------------------[5]REGISTRAZIONE UTENTE---------------------------------------------------------------------------------------------------------------------------------*/
 void registerUser(int clientSocketFd, int userChoice) {
 
@@ -370,50 +369,56 @@ void registerUser(int clientSocketFd, int userChoice) {
     printf("|              return to main menu              |\n");
     printf("=================================================\n");
 
-    if(authenticateUser(clientSocketFd, userChoice, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer)) == 0) {
-        //se uguale a zero, allora l'user si è autenticato come admin quindi puoi registrare nuovo utente
+    if(authenticateUser(clientSocketFd, userChoice, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer)) != 0) {
+        //se diverso da zero, allora l'user non si è autenticato come admin quindi non può registrare nuovo utente
+        //printf("\033[1;31m[ERROR]: Authentication failed. Unable to register new user.\033[0m\n");
+        //return; //direi return -1
+        //di queste istruzioni sopra forse non c'è bisogno? perchè se l'auth fallisce, stampa cmq il server no?
+        return; //mi assicura che questo return vada alla fine di registerUser()?
+    }
 
-        do {
-            printf("\033[1m> Enter New Username:\033[0m ");
-            //questo non ha memset, perchè? perchè fgets() poi sovrascrive il contenuto del buffer
-            //forse meglio metterlo cmq?
-            fgets(username, sizeof(username), stdin);
-            username[strcspn(username, "\n")] = 0; // Remove newline character
+    //se autenticazione ha avuto successo allora:
+    do {
+        printf("\033[1m> Enter New Username:\033[0m ");
+        //questo non ha memset, perchè? perchè fgets() poi sovrascrive il contenuto del buffer
+        //forse meglio metterlo cmq?
+        fgets(username, sizeof(username), stdin);
+        username[strcspn(username, "\n")] = 0; // Remove newline character
 
-            if (strcmp(username, CANCEL_OPERATION_COMMAND) == 0) {
-                memset(username, 0, sizeof(username)); // Reset username
-                backToMainMenu();
-                return;
-            }
+        if (strcmp(username, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(username, 0, sizeof(username)); // Reset username
+            backToMainMenu();
+            return; //c'è proprio bisogno di questo return? forse si perchè la funzione madre registerUser è void?
+        }
 
-            //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
-            if (strlen(username) != 0) {
-                break;
-            }
+        //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
+        if (strlen(username) != 0) {
+            break;
+        }
 
-            printf("\033[1;31m[ERROR]: Username field cannot be empty.\033[0m\n");
-        } while (1);
+        printf("\033[1;31m[ERROR]: Username field cannot be empty.\033[0m\n");
+    } while (1);
 
-        do {
-            printf("\033[1m> Enter New Password:\033[0m ");
-            //questo non ha memset, perchè?
-            fgets(password, sizeof(password), stdin);
-            password[strcspn(password, "\n")] = 0; // Remove newline character
+    do {
+        printf("\033[1m> Enter New Password:\033[0m ");
+        //questo non ha memset, perchè?
+        fgets(password, sizeof(password), stdin);
+        password[strcspn(password, "\n")] = 0; // Remove newline character
 
-            //se l'utente inserisce 0, il ticket non viene creato e si torna al menu principale
-            if (strcmp(password, CANCEL_OPERATION_COMMAND) == 0) {
-                memset(password, 0, sizeof(password)); // Reset ticket_title
-                backToMainMenu();
-                return;
-            }
+        //se l'utente inserisce 0, il ticket non viene creato e si torna al menu principale
+        if (strcmp(password, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(password, 0, sizeof(password)); // Reset ticket_title
+            backToMainMenu();
+            return;
+        }
 
-            //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
-            if (strlen(password) != 0) {
-                break;
-            }
+        //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
+        if (strlen(password) != 0) {
+            break;
+        }
 
-            printf("\033[1;31m[ERROR]: Password field cannot be empty.\033[0m\n");
-        } while (1);
+        printf("\033[1;31m[ERROR]: Password field cannot be empty.\033[0m\n");
+    } while (1);
 
         //userChoise va mandato al server per sapere che operazione deve eseguire
         snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s|%s", userChoice, username, password);
@@ -426,8 +431,6 @@ void registerUser(int clientSocketFd, int userChoice) {
         [SERVER RESPONSE]:
         [SUCCESS]: New user registrated successfully.
         */
-    }
-    
 }
 /*-------------------------------AUTENTICAZIONE UTENTE---------------------------------------------------------------------------------------------------------------------------------*/
 int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize) {
@@ -485,6 +488,7 @@ int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bu
         printf("\033[1;31m[ERROR]: Password field cannot be empty.\033[0m\n");
     } while (1);
 
+    userChoice = 6; //questo va impostato poichè serve al server (autenticazione utenti sul server è opzione 6), sul client non esiste (l'opzione 6 è exit sul client)
     //userChoise va mandato al server per sapere che operazione deve eseguire
     snprintf(bufferAuthentication, sizeof(bufferAuthentication), "%d|%s|%s", userChoice, username, password);
     send(clientSocketFd, bufferAuthentication, strlen(bufferAuthentication), 0);
@@ -496,8 +500,10 @@ int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bu
     [SERVER RESPONSE]:
     [SUCCESS]: User authenticated successfully.
     */
+
+    //ho sbagliato
     if(strcmp(buffer, "[SUCCESS]: User authenticated successfully.\n") != 0) {
-        //vuol dire che non si è autenticato bene (return -1 (errore di qualcosa) o non ha trovato l'username nel file (return 1))
+        //vuol dire che non si è autenticato bene (poichè strcmp() ritorna 0 se sono uguali le stringhe)
         memset(buffer, 0, bufferSize);
         memset(bufferAuthentication, 0, sizeof(bufferAuthentication));
         return 1; //1 vuol dire insuccesso
