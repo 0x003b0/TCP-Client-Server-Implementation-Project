@@ -8,11 +8,6 @@ char line[150];
 
 int addUser(const char *username, const char *password, char *buffer, size_t bufferSize) {
 
-    if (getuid() != 0) {
-    snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Only root can register new users.\033[0m\n");
-    return -1;
-    }
-
     FILE *usersFile;
     struct userRecord user;
 

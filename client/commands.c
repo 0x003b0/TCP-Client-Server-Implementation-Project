@@ -13,6 +13,7 @@ char bufferSendDataToServer[2024];
 char bufferReceivedDataFromServer[5000];
 
 int exitFlag = 0;
+int isAdmin = 0;
 
 void handleClientCommands(int clientSocketFd)
 {
@@ -361,6 +362,9 @@ void registerUser(int clientSocketFd, int userChoice) {
 
     char username[50], password[100];
 
+    if((authenticateUser(clientSocketFd, userChoice, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer)) == 0) && isAdmin == 1) {
+        //VA QUI SE SI È AUTENTICATO + È ADMIN
+
     printf("\n");
     printf("=================================================\n");
     printf("|             NEW USER REGISTRATION             |\n");
@@ -368,14 +372,6 @@ void registerUser(int clientSocketFd, int userChoice) {
     printf("|      Press [0] to cancel the operation and    |\n");
     printf("|              return to main menu              |\n");
     printf("=================================================\n");
-
-    if(authenticateUser(clientSocketFd, userChoice, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer)) != 0) {
-        //se diverso da zero, allora l'user non si è autenticato come admin quindi non può registrare nuovo utente
-        //printf("\033[1;31m[ERROR]: Authentication failed. Unable to register new user.\033[0m\n");
-        //return; //direi return -1
-        //di queste istruzioni sopra forse non c'è bisogno? perchè se l'auth fallisce, stampa cmq il server no?
-        return; //mi assicura che questo return vada alla fine di registerUser()?
-    }
 
     //se autenticazione ha avuto successo allora:
     do {
@@ -388,7 +384,7 @@ void registerUser(int clientSocketFd, int userChoice) {
         if (strcmp(username, CANCEL_OPERATION_COMMAND) == 0) {
             memset(username, 0, sizeof(username)); // Reset username
             backToMainMenu();
-            return; //c'è proprio bisogno di questo return? forse si perchè la funzione madre registerUser è void?
+            return;
         }
 
         //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
@@ -424,6 +420,7 @@ void registerUser(int clientSocketFd, int userChoice) {
         snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s|%s", userChoice, username, password);
         send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
         recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
+        isAdmin = 0;
         // Print the server's response
         printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
         /*
@@ -431,6 +428,10 @@ void registerUser(int clientSocketFd, int userChoice) {
         [SERVER RESPONSE]:
         [SUCCESS]: New user registrated successfully.
         */
+    } else {
+    printf("\033[1;31m[ERROR]: Permission denied. User registration is restricted to Administrator accounts only.\033[0m\n");
+    return; //mi assicura che questo torni al menu poichè autenticazione user ha fallito oppure altro       
+    }
 }
 /*-------------------------------AUTENTICAZIONE UTENTE---------------------------------------------------------------------------------------------------------------------------------*/
 int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize) {
@@ -453,10 +454,11 @@ int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bu
         username[strcspn(username, "\n")] = 0; // Remove newline character
 
         //se l'utente inserisce 0, il ticket non viene creato e si torna al menu principale
+        //però dato che questa funzione viene chiamata da un'altra, non ha senso avere questo codice stto capisci?
         if (strcmp(username, CANCEL_OPERATION_COMMAND) == 0) {
             memset(username, 0, sizeof(username)); // Reset username
-            backToMainMenu();
-            return;
+            return 1; //qui è return 1 non return 0, perchè se voglio che torni al menu principale, dato che questa funnzione è chiamata da un'altra funzione, deve attraversare il controllo
+            //if(authenticateUser(clientSocketFd, userChoice, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer)) != 0) {return;}
         }
 
         //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
@@ -476,8 +478,8 @@ int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bu
         //se l'utente inserisce 0, il ticket non viene creato e si torna al menu principale
         if (strcmp(password, CANCEL_OPERATION_COMMAND) == 0) {
             memset(password, 0, sizeof(password)); // Reset ticket_title
-            backToMainMenu();
-            return;
+            return 1; //qui è return 1 non return 0, perchè se voglio che torni al menu principale, dato che questa funnzione è chiamata da un'altra funzione, deve attraversare il controllo
+            //if(authenticateUser(clientSocketFd, userChoice, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer)) != 0) {return;}
         }
 
         //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene , e chiederá il seguente campo (descrizione ticket) - vedi sotto
@@ -501,15 +503,19 @@ int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bu
     [SUCCESS]: User authenticated successfully.
     */
 
-    //ho sbagliato
-    if(strcmp(buffer, "[SUCCESS]: User authenticated successfully.\n") != 0) {
+    if(strstr(buffer, "[SUCCESS]: User authenticated successfully.") == NULL) {
         //vuol dire che non si è autenticato bene (poichè strcmp() ritorna 0 se sono uguali le stringhe)
         memset(buffer, 0, bufferSize);
         memset(bufferAuthentication, 0, sizeof(bufferAuthentication));
         return 1; //1 vuol dire insuccesso
+    } 
+
+    //user autenticato, bisogna vedere se admin:
+    if(strcmp(username, "admin") == 0) {
+        isAdmin = 1;
     }
+
     memset(buffer, 0, bufferSize);
     memset(bufferAuthentication, 0, sizeof(bufferAuthentication));
     return 0; //che 0 sta per success, quindi si è autenticato con successo
-    //questa va implementata all'interno di altre, non è una cosa sola!
 }

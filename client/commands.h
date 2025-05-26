@@ -1,3 +1,4 @@
+#include <stddef.h>
 //questo serve quando voglio includere il file commands.h in più file .c, io lo includo solo in commands.c del client, ma in un futuro potrei volerlo includere in altri file .c
 #ifndef COMMANDS_H
 #define COMMANDS_H

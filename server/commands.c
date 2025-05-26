@@ -108,8 +108,7 @@ void handleClientCommunications(int clientSocketFd) {
             extractData = strtok(NULL, "|"); //extractData = password
             snprintf(password, sizeof(password), "%s", extractData); //copio il valore di extractData=password in password
 
-            //addUser(username, password, bufferSendDataToClient, sizeof(bufferSendDataToClient));
-            
+            logIn(username, password, bufferSendDataToClient, sizeof(bufferSendDataToClient));
             send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
             
             memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
