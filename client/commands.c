@@ -373,13 +373,15 @@ void registerUser(int clientSocketFd, int userChoice) {
 
     do {
         printf("\033[1m> Enter New Username:\033[0m ");
-        //questo non ha memset, perchè?
+        //questo non ha memset, perchè? perchè fgets() poi sovrascrive il contenuto del buffer
+        //forse meglio metterlo cmq?
+        
         fgets(username, sizeof(username), stdin);
         username[strcspn(username, "\n")] = 0; // Remove newline character
 
         //se l'utente inserisce 0, il ticket non viene creato e si torna al menu principale
-        if (strcmp(ticket_title, CANCEL_OPERATION_COMMAND) == 0) {
-            memset(ticket_title, 0, sizeof(ticket_title)); // Reset ticket_title
+        if (strcmp(username, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(username, 0, sizeof(username)); // Reset username
             backToMainMenu();
             return;
         }
@@ -399,8 +401,8 @@ void registerUser(int clientSocketFd, int userChoice) {
         password[strcspn(password, "\n")] = 0; // Remove newline character
 
         //se l'utente inserisce 0, il ticket non viene creato e si torna al menu principale
-        if (strcmp(ticket_title, CANCEL_OPERATION_COMMAND) == 0) {
-            memset(ticket_title, 0, sizeof(ticket_title)); // Reset ticket_title
+        if (strcmp(password, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(password, 0, sizeof(password)); // Reset ticket_title
             backToMainMenu();
             return;
         }
@@ -424,9 +426,6 @@ void registerUser(int clientSocketFd, int userChoice) {
     [SERVER RESPONSE]:
     [SUCCESS]: New user registrated successfully.
     */
-
-    //TODO: AGGIUNGERE IN MAKEFILE! :D E POI VEDERE SE FUNZIONA.
-    //LATO CLIENT FATTO, ORA FAI LATO SERVER
 }
 
 /*-------------------------------AUTENTICAZIONE UTENTE---------------------------------------------------------------------------------------------------------------------------------*/

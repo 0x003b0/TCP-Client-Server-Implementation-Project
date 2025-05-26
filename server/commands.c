@@ -14,15 +14,13 @@ void handleClientCommunications(int clientSocketFd) {
     char bufferSendDataToClient[5000];
 
     while (1) {
-        // Legge dati dal client
-        int byteReceivedFromClient = recv(clientSocketFd, bufferReceivedDataFromClient, sizeof(bufferReceivedDataFromClient), 0);
+        //Pulisco il buffer di ricezione prima di ricevere nuovi dati
+        memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
+        // Legge dati dal client, Ricevo dati dal client (lascio spazio per il '\0' ecco perchè il -1)
+        int byteReceivedFromClient = recv(clientSocketFd, bufferReceivedDataFromClient, sizeof(bufferReceivedDataFromClient) - 1, 0);
         char ticket_title[50],ticket_ID[10], ticket_description[200], ticket_status[10], ticket_assignedAgent[20];
+        char username[50], password[100];
         int ticket_priority;
-
-        /*if (byteReceivedFromClient <= 0) {
-            perror("[ERROR]: One client has been disconnected.");
-            break;
-        }*/
 
         if (byteReceivedFromClient <= 0) {
             printf("[INFO]: One client has been disconnected.\n"); 
@@ -83,10 +81,24 @@ void handleClientCommunications(int clientSocketFd) {
         case 4:
             /* code */
             break;
-        case 5:
-            /* code */
-            break;
+        case 5: {
+            //CREATE NEW USER 
+            // lo riceve cosi il server: 5|username_value|passw_value
+            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
+            extractData = strtok(NULL, "|"); //extractData = username
+            snprintf(username, sizeof(username), "%s", extractData); //copio il valore di extractData=username in username
+            extractData = strtok(NULL, "|"); //extractData = password
+            snprintf(password, sizeof(password), "%s", extractData); //copio il valore di extractData=password in password
 
+            addUser(username, password, bufferSendDataToClient, sizeof(bufferSendDataToClient));
+            send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
+            
+            memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
+            memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
+            memset(username, 0, sizeof(username));
+            memset(password, 0, sizeof(password));
+            break;
+        }
         default:
             break;
         }
