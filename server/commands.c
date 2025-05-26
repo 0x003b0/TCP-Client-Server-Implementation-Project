@@ -75,7 +75,11 @@ void handleClientCommunications(int clientSocketFd) {
             break;
         }
         case 3:
-            /* code */
+            //ASSIGN TICKET
+            //sceltanumero|idticketdacercare
+            //qui metti findTicket() ma poi PRIMA di inviarlo al client con send(),
+            //chiami anche la funzione printEmployees() che stampa gli impiegati da assegnare il ticket e passa anche quelli al client
+
             break;
 
         case 4:
@@ -118,8 +122,8 @@ void handleClientCommunications(int clientSocketFd) {
             break;
         }
 
-        default:
+        /*default:
             break;
-        }
+        }*/
     }
 }

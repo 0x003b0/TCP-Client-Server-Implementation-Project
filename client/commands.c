@@ -8,7 +8,7 @@
 
 // Ticket Data
 //ticket_creationDate[20]
-char ticket_title[50], ticket_ID[10], ticket_description[200], ticket_priority[3], ticket_status[10], ticket_assignedAgent[20];
+char ticket_title[50], ticket_ID[10], ticket_description[200], ticket_priority[3], ticket_status[10], ticket_assignedAgent[100];
 char bufferSendDataToServer[2024];
 char bufferReceivedDataFromServer[5000];
 
@@ -273,6 +273,12 @@ void createTicket(int clientSocketFd, int userChoice) {
 }
 /*-------------------------------[3] ASSIGN A TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 void assignTicket(int clientSocketFd, int userChoice) {
+
+    if(authenticateUser(clientSocketFd, userChoice, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer)) == 0) {
+        //VA QUI SE SI È AUTENTICATO
+    }
+
+
     printf("\n");
     printf("=================================================\n");
     printf("|                 ASSIGN A TICKET               |\n");
@@ -294,9 +300,6 @@ void assignTicket(int clientSocketFd, int userChoice) {
 
     // ID TICKET
     do {
-        /*
-            RICORDATI CHE PRIMA SI DEVE AUTENTICARE!
-        */
         printf("Ticket ID Format: <ID-[4 digit number]> (e.g., ID-0007, ID-0010, ...)\n");
         printf("\033[1m> To Assign an Agent, First Enter Ticket ID:\033[0m ");
 
@@ -336,8 +339,67 @@ void assignTicket(int clientSocketFd, int userChoice) {
         printf("\033[1;31m[ERROR]: Ticket ID cannot be empty.\033[0m\n");
     } while (1);
 
-    // a chi vuoi assegnarlo?
+    //poi qui dovrà stampare l'intero ticket per poterlo vedere insomma.. 
+    //userChoise va mandato al server per sapere che operazione deve eseguire
+    snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s", userChoice, ticket_ID);
+    send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
+    recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
+    // Print the server's response
+    printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
+    /*
+    la risposta del server sarà:
+    [SERVER RESPONSE]:
+    [SUCCESS]: Ticket with [ID_ticket inserito dall'utente] found:
+    */
 
+    // a chi vuoi assegnarlo?
+    //qui dovrebbe stampare gli impiegati e il client dovrà scegliere
+    /*
+    [1] Mario Rossi
+    [2] Giulia Bianchi
+    [3] Francesco Neri
+    [4] Lucrezia Verdi
+    */
+
+    //ticket_assignedAgent
+
+    //SCELTA DELL'IMPIEGATO
+    int agentChosen;
+    do {
+        printf("\033[1m> Choose an Agent:\033[0m ");
+
+        memset(ticket_assignedAgent, 0, sizeof(ticket_assignedAgent)); // Reset ticket_assignedAgent nel caso l'user sbagli dopo perché tanto ritorna qui
+        fgets(ticket_assignedAgent, sizeof(ticket_assignedAgent), stdin);
+        ticket_assignedAgent[strcspn(ticket_assignedAgent, "\n")] = 0; // Remove newline
+
+        if (strcmp(ticket_assignedAgent, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(ticket_assignedAgent, 0, sizeof(ticket_assignedAgent)); 
+            backToMainMenu(); 
+            return;
+        }
+
+        if (strlen(ticket_assignedAgent) == 0) {
+            printf("\033[1;31m[ERROR]: Ticket agent cannot be empty.\033[0m\n");
+            continue;
+        }
+
+        if (!isNumber(ticket_assignedAgent)) {
+            printf("\033[1;31m[ERROR]: Please enter a valid number (1-4).\033[0m\n");
+            continue;
+        }
+
+        agentChosen = atoi(ticket_assignedAgent); // Convert string to integer (perché fgets legge stringa non int)
+
+        //TODO: QUESTO SARÀ DA MODIFICARE
+        if (ticket_assignedAgent < 1 || ticket_assignedAgent > 4) {
+            printf("\033[1;31m[ERROR]: Invalid choice. Please select 1, 2, 3, or 4.\033[0m\n");
+        } else {
+            break;
+        }
+    } while (1);
+
+    //qui avrà scelto con un numero, l'agente, pertanto verrà inviato al server:
+    
 
 }
 
@@ -437,6 +499,7 @@ void registerUser(int clientSocketFd, int userChoice) {
 int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize) {
     char username[50], password[100];
     char bufferAuthentication[256];
+    int isAdmin = 0;
 
     printf("\n");
     printf("=================================================\n");
