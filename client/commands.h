@@ -15,10 +15,9 @@ void findTicket(int clientSocketFd, int userChoice);
 void createTicket(int clientSocketFd, int userChoice); //qui userChoise viene passato al server perchè gli serve anche a lui
 void assignTicket(int clientSocketFd, int userChoice);
 //void modifyTicket(int clientSocketFd);
-void registerUser(int clientSocketFd, int userChoice);
 void backToMainMenu();
 int isNumber(const char *str);
-
-//int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize);
+void registerUser(int clientSocketFd, int userChoice);
+int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize);
 
 #endif
