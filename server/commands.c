@@ -76,10 +76,8 @@ void handleClientCommunications(int clientSocketFd) {
         }
         case 3:
             //ASSIGN TICKET
-            //sceltanumero|idticketdacercare
-            //qui metti findTicket() ma poi PRIMA di inviarlo al client con send(),
-            //chiami anche la funzione printEmployees() che stampa gli impiegati da assegnare il ticket e passa anche quelli al client
-
+            // lo riceve cosi il server: 3|ID-NNNN|agent_chosen_number
+            //TODO: fare una funzione che assegna gli agents/employees al ticket lato server
             break;
 
         case 4:
@@ -120,6 +118,11 @@ void handleClientCommunications(int clientSocketFd) {
             memset(username, 0, sizeof(username));
             memset(password, 0, sizeof(password));
             break;
+        }
+        case 7: {
+            //PRINT AGENTS/EMPLOYEE
+            //TODO: fare una funzione che stampa gli agents/employees lato server
+            //chiama questa funzione e mandagliela al client
         }
 
         /*default:

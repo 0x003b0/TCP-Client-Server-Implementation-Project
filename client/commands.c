@@ -6,33 +6,27 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-// Ticket Data
-//ticket_creationDate[20]
-char ticket_title[50], ticket_ID[10], ticket_description[200], ticket_priority[3], ticket_status[10], ticket_assignedAgent[100];
+char ticket_title[50], ticket_ID[10], ticket_description[200], ticket_priority[3], ticket_status[10], ticket_assignedAgent[10];
 char bufferSendDataToServer[2024];
 char bufferReceivedDataFromServer[5000];
 
 int exitFlag = 0;
 int isAdmin = 0;
 
-void handleClientCommands(int clientSocketFd)
-{
+void handleClientCommands(int clientSocketFd) {
     char bufferInputFromUser[3];
 
-    while (!exitFlag)
-    {
+    while (!exitFlag) {
         menu();
         int userChoice = controlInputFromUser(bufferInputFromUser);
         memset(bufferInputFromUser, 0, sizeof(bufferInputFromUser));
 
-        if (userChoice == 0)
-        {
+        if (userChoice == 0) {
             printf("\033[1;31m[ERROR]: Invalid input. Please a number between 1 and 6.\033[0m\n");
             continue;
         }
 
-        switch (userChoice)
-        {
+        switch (userChoice) {
         case 1:
             findTicket(clientSocketFd, userChoice);
             break;
@@ -40,8 +34,7 @@ void handleClientCommands(int clientSocketFd)
             createTicket(clientSocketFd, userChoice);
             break;
         case 3:
-            printf("\033[1;31m[ERROR]: This function is not implemented yet.\033[0m\n");
-            //assignTicket(clientSocketFd);
+            assignTicket(clientSocketFd, userChoice);
             break;
         case 4:
             printf("\033[1;31m[ERROR]: This function is not implemented yet.\033[0m\n");
@@ -112,21 +105,13 @@ void findTicket(int clientSocketFd, int userChoice) {
             backToMainMenu();
             return;
         }
-
-        //se l'utente inserisce qualche dato, esce dal ciclo poiché va bene perchè avrà inserito il ticket ID
-        //però qui sotto va anche controllato questo:
         
         if (strlen(ticket_ID) != 0) {
-            //qui il controllo 
-            //deve controllare che l'input sia ID-NNNN
-
-            //inizia controllando il primo char sia "I", il secondo sia "D", il terzo sia "-", il quarto, quinto, sesto, settimo siano numeri (va sanificato bene!)
             if(ticket_ID[0] != 'I' || ticket_ID[1] != 'D' || ticket_ID[2] != '-') {
                 printf("\033[1;31m[ERROR]: Ticket ID must start with 'ID-'.\033[0m\n");
                 continue;
             }
 
-            //controllo lunghezza totale
             if(strlen(ticket_ID) != 7) {
                 printf("\033[1;31m[ERROR]: Ticket ID must be exactly 7 characters long (example: ID-0001).\033[0m\n");
                 continue;
@@ -147,8 +132,7 @@ void findTicket(int clientSocketFd, int userChoice) {
         printf("\033[1;31m[ERROR]: Ticket ID cannot be empty.\033[0m\n");
     } while (1);
 
-    //userChoise va mandato al server per sapere che operazione deve eseguire
-    snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s", userChoice, ticket_ID);
+    snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s", userChoice, ticket_ID); 
     send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
     recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
     // Print the server's response
@@ -276,135 +260,143 @@ void assignTicket(int clientSocketFd, int userChoice) {
 
     if(authenticateUser(clientSocketFd, userChoice, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer)) == 0) {
         //VA QUI SE SI È AUTENTICATO
-    }
+        printf("\n");
+        printf("=================================================\n");
+        printf("|                 ASSIGN A TICKET               |\n");
+        printf("=================================================\n");
+        printf("|      Press [0] to cancel the operation and    |\n");
+        printf("|              return to main menu              |\n");
+        printf("=================================================\n");
 
+        // ID TICKET
+        //qui devi settare showAgents a 1 per poi passarlo a findTicket
+        int showAgents = 1;
 
-    printf("\n");
-    printf("=================================================\n");
-    printf("|                 ASSIGN A TICKET               |\n");
-    printf("=================================================\n");
-    printf("|      Press [0] to cancel the operation and    |\n");
-    printf("|              return to main menu              |\n");
-    printf("=================================================\n");
+        // ID TICKET
+        do {
+            printf("Ticket ID Format: <ID-[4 digit number]> (e.g., ID-0007, ID-0010, ...)\n");
+            printf("\033[1m> To Assign an Agent, First Enter Ticket ID:\033[0m ");
 
-    /* 
-    1) autenticazione
-    2) ricerca del ticket per poi mostrarlo (poi dopo è più facile da modificare)
-    3) Richiede tra le opzioni, a chi vuoi che venga assegnato tipo:
-    [1] Mario Rossi
-    [2] Giulia Verdi
-    [3] Caterina Bianchi
-    [4] Matteo Neri
-    ... 
-    */
+            memset(ticket_ID, 0, sizeof(ticket_ID)); // Reset ticket_ID nel caso l'user sbagli dopo perché tanto ritorna qui
 
-    // ID TICKET
-    do {
-        printf("Ticket ID Format: <ID-[4 digit number]> (e.g., ID-0007, ID-0010, ...)\n");
-        printf("\033[1m> To Assign an Agent, First Enter Ticket ID:\033[0m ");
+            fgets(ticket_ID, sizeof(ticket_ID), stdin);
+            ticket_ID[strcspn(ticket_ID, "\n")] = 0; 
 
-        memset(ticket_ID, 0, sizeof(ticket_ID)); // Reset ticket_ID nel caso l'user sbagli dopo perché tanto ritorna qui
-
-        fgets(ticket_ID, sizeof(ticket_ID), stdin);
-        ticket_ID[strcspn(ticket_ID, "\n")] = 0; 
-
-        if (strcmp(ticket_ID, CANCEL_OPERATION_COMMAND) == 0) {
-            memset(ticket_ID, 0, sizeof(ticket_ID)); // Reset ticket_title
-            backToMainMenu();
-            return;
-        }
+            if (strcmp(ticket_ID, CANCEL_OPERATION_COMMAND) == 0) {
+                memset(ticket_ID, 0, sizeof(ticket_ID)); // Reset ticket_title
+                backToMainMenu();
+                return;
+            }
         
-        if (strlen(ticket_ID) != 0) {
-            if(ticket_ID[0] != 'I' || ticket_ID[1] != 'D' || ticket_ID[2] != '-') {
-                printf("\033[1;31m[ERROR]: Ticket ID must start with 'ID-'.\033[0m\n");
+            if (strlen(ticket_ID) != 0) {
+                if(ticket_ID[0] != 'I' || ticket_ID[1] != 'D' || ticket_ID[2] != '-') {
+                    printf("\033[1;31m[ERROR]: Ticket ID must start with 'ID-'.\033[0m\n");
+                    continue;
+                }
+
+                if(strlen(ticket_ID) != 7) {
+                    printf("\033[1;31m[ERROR]: Ticket ID must be exactly 7 characters long (example: ID-0001).\033[0m\n");
+                    continue;
+                }
+
+                char numberPart[5]; 
+                strncpy(numberPart, ticket_ID + 3, 4);
+                numberPart[4] = '\0'; 
+
+                if(!isNumber(numberPart)) {
+                    printf("\033[1;31m[ERROR]: The last 4 characters must be digits.\033[0m\n");
+                    continue;
+                }
+                break;
+            }
+
+            printf("\033[1;31m[ERROR]: Ticket ID cannot be empty.\033[0m\n");
+        } while (1);
+
+        userChoice = 1;
+        snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s", userChoice, ticket_ID);
+        send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
+        recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
+        // Print the server's response
+        printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
+        /*
+        la risposta del server sarà:
+        [SERVER RESPONSE]:
+        [SUCCESS]: Ticket with [ID_ticket inserito dall'utente] found:
+        */
+
+        //RICHIEDERE AL SERVER LA SCELTA 7 (OVVERO printAgents())
+        userChoice = 7;
+        memset(bufferSendDataToServer, 0, sizeof(bufferSendDataToServer));
+        memset(bufferReceivedDataFromServer, 0, sizeof(bufferReceivedDataFromServer));
+        snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d", userChoice);
+        send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
+        recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
+        // Print the server's response
+        printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer); 
+        //qui dovrebbe stampare gli impiegati
+        /*
+        [1] Mario Rossi
+        [2] Giulia Bianchi
+        [3] Francesco Neri
+        [4] Lucrezia Verdi
+        */
+
+        //SCELTA DELL'IMPIEGATO
+        int agentChosen;
+        do {
+            printf("\033[1m> Choose an Agent:\033[0m ");
+
+            memset(ticket_assignedAgent, 0, sizeof(ticket_assignedAgent)); // Reset ticket_assignedAgent nel caso l'user sbagli dopo perché tanto ritorna qui
+            fgets(ticket_assignedAgent, sizeof(ticket_assignedAgent), stdin);
+            ticket_assignedAgent[strcspn(ticket_assignedAgent, "\n")] = 0; // Remove newline
+
+            if (strcmp(ticket_assignedAgent, CANCEL_OPERATION_COMMAND) == 0) {
+                memset(ticket_assignedAgent, 0, sizeof(ticket_assignedAgent)); 
+                backToMainMenu(); 
+                return;
+            }
+
+            if (strlen(ticket_assignedAgent) == 0) {
+                printf("\033[1;31m[ERROR]: Ticket agent cannot be empty.\033[0m\n");
                 continue;
             }
 
-            if(strlen(ticket_ID) != 7) {
-                printf("\033[1;31m[ERROR]: Ticket ID must be exactly 7 characters long (example: ID-0001).\033[0m\n");
+            if (!isNumber(ticket_assignedAgent)) {
+                printf("\033[1;31m[ERROR]: Please enter a valid number (1-4).\033[0m\n");
                 continue;
             }
 
-            char numberPart[5]; 
-            strncpy(numberPart, ticket_ID + 3, 4);
-            numberPart[4] = '\0'; 
+            agentChosen = atoi(ticket_assignedAgent); // Convert string to integer (perché fgets legge stringa non int)
 
-            if(!isNumber(numberPart)) {
-                printf("\033[1;31m[ERROR]: The last 4 characters must be digits.\033[0m\n");
-                continue;
+            //TODO: QUESTO SARÀ DA MODIFICARE
+            if (agentChosen < 1 || agentChosen > 4) {
+                printf("\033[1;31m[ERROR]: Invalid choice. Please select 1, 2, 3, or 4.\033[0m\n");
+            } else {
+                break;
             }
-            break;
-        }
+        } while (1);
 
-        printf("\033[1;31m[ERROR]: Ticket ID cannot be empty.\033[0m\n");
-    } while (1);
-
-    //poi qui dovrà stampare l'intero ticket per poterlo vedere insomma.. 
-    //userChoise va mandato al server per sapere che operazione deve eseguire
-    snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s", userChoice, ticket_ID);
-    send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
-    recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
-    // Print the server's response
-    printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
-    /*
-    la risposta del server sarà:
-    [SERVER RESPONSE]:
-    [SUCCESS]: Ticket with [ID_ticket inserito dall'utente] found:
-    */
-
-    // a chi vuoi assegnarlo?
-    //qui dovrebbe stampare gli impiegati e il client dovrà scegliere
-    /*
-    [1] Mario Rossi
-    [2] Giulia Bianchi
-    [3] Francesco Neri
-    [4] Lucrezia Verdi
-    */
-
-    //ticket_assignedAgent
-
-    //SCELTA DELL'IMPIEGATO
-    int agentChosen;
-    do {
-        printf("\033[1m> Choose an Agent:\033[0m ");
-
-        memset(ticket_assignedAgent, 0, sizeof(ticket_assignedAgent)); // Reset ticket_assignedAgent nel caso l'user sbagli dopo perché tanto ritorna qui
-        fgets(ticket_assignedAgent, sizeof(ticket_assignedAgent), stdin);
-        ticket_assignedAgent[strcspn(ticket_assignedAgent, "\n")] = 0; // Remove newline
-
-        if (strcmp(ticket_assignedAgent, CANCEL_OPERATION_COMMAND) == 0) {
-            memset(ticket_assignedAgent, 0, sizeof(ticket_assignedAgent)); 
-            backToMainMenu(); 
-            return;
-        }
-
-        if (strlen(ticket_assignedAgent) == 0) {
-            printf("\033[1;31m[ERROR]: Ticket agent cannot be empty.\033[0m\n");
-            continue;
-        }
-
-        if (!isNumber(ticket_assignedAgent)) {
-            printf("\033[1;31m[ERROR]: Please enter a valid number (1-4).\033[0m\n");
-            continue;
-        }
-
-        agentChosen = atoi(ticket_assignedAgent); // Convert string to integer (perché fgets legge stringa non int)
-
-        //TODO: QUESTO SARÀ DA MODIFICARE
-        if (ticket_assignedAgent < 1 || ticket_assignedAgent > 4) {
-            printf("\033[1;31m[ERROR]: Invalid choice. Please select 1, 2, 3, or 4.\033[0m\n");
-        } else {
-            break;
-        }
-    } while (1);
-
-    //qui avrà scelto con un numero, l'agente, pertanto verrà inviato al server:
-    
-
+        //qui avrà scelto con un numero, l'agente, pertanto verrà inviato al server:
+        userChoice = 3;
+        memset(bufferSendDataToServer, 0, sizeof(bufferSendDataToServer));
+        memset(bufferReceivedDataFromServer, 0, sizeof(bufferReceivedDataFromServer));
+        //arrivati qui, ticket_ID avrà ancora il valore di sopra. perchè serve al server per sapere che ticket modificare
+        snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s|%s", userChoice, ticket_ID, agentChosen);
+        send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
+        recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
+        // Print the server's response
+        printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
+        /*
+        la risposta del server sarà:
+        [SERVER RESPONSE]:
+        [SUCCESS]: Ticket assigned successfully.
+        */
+    } else {
+    printf("\033[1;31m[ERROR]: Permission denied. Ticket assignation is restricted to authenticated accounts only.\033[0m\n");
+    return;      
+    }
 }
-
-
-
 /*-------------------------------BACK TO MAIN MENU---------------------------------------------------------------------------------------------------------------------------------*/
 void backToMainMenu() {
     printf("\033[1;32m[INFO]: Operation canceled. Returning to main menu...\033[0m\n");
@@ -491,7 +483,7 @@ void registerUser(int clientSocketFd, int userChoice) {
         [SUCCESS]: New user registrated successfully.
         */
     } else {
-    printf("\033[1;31m[ERROR]: Permission denied. User registration is restricted to Administrator accounts only.\033[0m\n");
+    printf("\033[1;31m[ERROR]: Permission denied. User registration is restricted to Administrator account only.\033[0m\n");
     return; //mi assicura che questo torni al menu poichè autenticazione user ha fallito oppure altro       
     }
 }
