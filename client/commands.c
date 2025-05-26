@@ -269,10 +269,6 @@ void assignTicket(int clientSocketFd, int userChoice) {
         printf("=================================================\n");
 
         // ID TICKET
-        //qui devi settare showAgents a 1 per poi passarlo a findTicket
-        int showAgents = 1;
-
-        // ID TICKET
         do {
             printf("Ticket ID Format: <ID-[4 digit number]> (e.g., ID-0007, ID-0010, ...)\n");
             printf("\033[1m> To Assign an Agent, First Enter Ticket ID:\033[0m ");
