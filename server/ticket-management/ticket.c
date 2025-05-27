@@ -201,6 +201,67 @@ int printTicket(const char *ticketLine, char *buffer, size_t bufferSize) {
 
     return 0;
 }
+/*-------------------------------PRINT AGENTS---------------------------------------------------------------------------------------------------------------------------------*/
+int printAgents(char *buffer, size_t bufferSize) {
+    FILE *ticketAgents; //puntatore al file
+    char fileLine[100];
+    size_t currentLength = 0; //Tiene traccia di quanti caratteri ha già scritto nel buffer, serve per sapere dove continuare a scrivere
+    int agentNumber = 1; //Serve per stampare [1], [2], ecc. prima del nome dell’agente; Lo incrementi a ogni riga
+    /*nel file agents.txt ogni linea è un agente e sono salvati cosi nel file:
+
+    Mario|Rossi
+    Giulia|Bianchi
+    Francesco|Neri
+    Lucrezia|Verdi
+    
+    bene, io voglio che li mandi cosi al client:
+    Available Agents:
+    [1] Mario Rossi
+    [2] Giulia Bianchi
+    [3] Francesco Neri
+    [4] Lucrezia Verdi
+
+    con questo colore \033[1;34m
+    */
+
+    ticketAgents = fopen("agents.txt", "r");
+    if(ticketAgents == NULL) {
+        snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Error opening agents file: %s\033[0m", strerror(errno));
+        return -1;
+    }
+
+    // Intestazione:
+    //aggiorno il valore di currentLength sommando quello che ritorna snprintf
+    /*
+    La funzione snprintf restituisce il numero di caratteri (byte) che ha scritto nel buffer, escluso il carattere di terminazione \0.
+    Sommando (currentLength + snprintf), aggiorniamo sempre la posizione di scrittura successiva nel buffer, così i pezzi si concatenano correttamente.
+    */
+    currentLength += snprintf(buffer + currentLength, bufferSize - currentLength, "\033[1;34mAvailable Agents:\033[0m\n");
+
+    while(fgets(fileLine, sizeof(fileLine), ticketAgents)) {
+        fileLine[strcspn(fileLine, "\n")] = 0;         //Rimuovi newline
+        //dividi nome e cognome (sono puntatori) con strtok
+        char *agentName = strtok(fileLine, "|");
+        char *agentSurname = strtok(NULL, "|");
+
+        if(agentName == NULL || agentSurname == NULL) {
+            snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Malformed agents data.\033[0m\n");
+            fclose(ticketAgents);
+            return -1;
+        }
+        currentLength += snprintf(buffer + currentLength, bufferSize - currentLength, "[%d] %s %s\n", agentNumber++, agentName, agentSurname);
+    }
+
+    /*e conseguentemente, invia questo al client:
+    Available Agents:
+    [1] Mario Rossi
+    [2] Giulia Bianchi
+    [3] Francesco Neri
+    [4] Lucrezia Verdi
+    */
+    fclose(ticketAgents);
+    return 0; 
+}
 /*-------------------------------CURRENT DATE FOR CREATING TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 int currentDate(char *bufferCurrentDate, size_t bufferDateSize) {
     time_t rawTime;

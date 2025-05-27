@@ -121,12 +121,15 @@ void handleClientCommunications(int clientSocketFd) {
         }
         case 7: {
             //PRINT AGENTS/EMPLOYEE
-            //TODO: fare una funzione che stampa gli agents/employees lato server
-            //chiama questa funzione e mandagliela al client
+            // lo riceve cosi il server: 7
+            printAgents(bufferSendDataToClient, sizeof(bufferSendDataToClient));
+            send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
+            memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
+            memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
         }
 
         /*default:
-            break;
-        }*/
+            break;*/
+        }
     }
 }

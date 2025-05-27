@@ -33,6 +33,7 @@ int createTicket(const char *ticket_title, const char *ticket_description, const
 //TODO: int registerUser(int clientSocketFd, int userChoice);
 
 int printTicket(const char *ticketLine, char *buffer, size_t bufferSize);
+int printAgents(char *buffer, size_t bufferSize);
 
 int incrementTicketID(int *ticket_id);
 int currentDate(char *bufferCurrentDate, size_t bufferDateSize);
