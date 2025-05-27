@@ -77,7 +77,6 @@ int createTicket(const char *ticket_title, const char *ticket_description, const
 
     if(assignPriority(ticket_priority, ticket.ticket_priority, sizeof(ticket.ticket_priority)) != 0) {
         snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to assign priority. Operation canceled.\033[0m\n");
-        //qui devo chiudere il file o va in fondo alla funzione?
         flock(fileno(ticketFile), LOCK_UN);
         fclose(ticketFile);
         return -1;
@@ -151,10 +150,12 @@ int incrementTicketID(int *ticket_id) {
     return 0;
 }
 /*-------------------------------ASSIGN AGENT TO TICKET---------------------------------------------------------------------------------------------------------------------------------*/
-int assignTicket(const char *ticket_id, int agentChosen, char *buffer, size_t bufferSize) {
+int assignTicket(const char *ticket_id_to_find, int agentChosen, char *buffer, size_t bufferSize) {
     FILE *ticketFile;
     FILE *ticketFileUpdated;
+    struct ticketRecord ticket;
     char agentName[100]; 
+    int found = 0;
 
     if(getAgentName(agentChosen, agentName, sizeof(agentName)) == 0) {
         //vuol dire che ha trovato l'agente e ha il nome
@@ -173,26 +174,87 @@ int assignTicket(const char *ticket_id, int agentChosen, char *buffer, size_t bu
             return -1;
         }
 
-        //TODO: va lockato anche il file originale! ticketFile
-        //TODO: VA LOCKATO ticketFileUpdated con lock()
-
+        if(flock(fileno(ticketFile), LOCK_EX) == -1) {
+            snprintf(buffer, bufferSize, "Error locking tickets File: %s", strerror(errno));
+            fclose(ticketFile);
+            return -1;
+        }
+        
         memset(line, 0, sizeof(line));
-
 
         while(fgets(line, sizeof(line), ticketFile)) {
             /*
-        finchè l'ID cercato non corrisponde a quello nel file, verrà copiata l'intera linea nel nuovo file ticketFileUpdated
-        quando trova l'ID cercato, questa linea verrà modificata, ovvero il valore del campo ticket_assignedAgent con agentName, poi verrà copiata (scritta) nel nuovo file
-        */
+            finchè l'ID cercato non corrisponde a quello nel file, verrà copiata l'intera linea nel nuovo file ticketFileUpdated
+            quando trova l'ID cercato, questa linea verrà modificata, ovvero il valore del campo ticket_assignedAgent con agentName, poi verrà copiata (scritta) nel nuovo file
+            */
+            char *fields[7];
+            char *token;
+            int i = 0;
+
+            char lineCopy[5000];
+            memset(lineCopy, 0, sizeof(lineCopy));
+            strncpy(lineCopy, line, sizeof(lineCopy));
+
+            token = strtok(lineCopy, "|");
+            while (token != NULL && i < 7) {
+                fields[i++] = token;
+                token = strtok(NULL, "|");
+            }
+
+            if(i == 7) {
+                sscanf(fields[0], "ID-%d", &ticket.ticket_id); 
+                strncpy(ticket.ticket_title, fields[1], sizeof(ticket.ticket_title));
+                strncpy(ticket.ticket_description, fields[2], sizeof(ticket.ticket_description));
+                strncpy(ticket.ticket_creation_date, fields[3], sizeof(ticket.ticket_creation_date));
+                strncpy(ticket.ticket_priority, fields[4], sizeof(ticket.ticket_priority));
+                strncpy(ticket.ticket_status, fields[5], sizeof(ticket.ticket_status));
+                strncpy(ticket.ticket_assignedAgent, fields[6], sizeof(ticket.ticket_assignedAgent));
+
+                ticket.ticket_assignedAgent[strcspn(ticket.ticket_assignedAgent, "\n")] = '\0'; // Rimuove newline finale da agent name (se presente)
+
+                if(strcmp(fields[0], ticket_id_to_find) == 0) {
+                    strncpy(ticket.ticket_assignedAgent, agentName, sizeof(ticket.ticket_assignedAgent));
+                    found = 1;
+                }
+
+                //Scrive nel nuovo file
+                fprintf(ticketFileUpdated, "ID-%04d|%s|%s|%s|%s|%s|%s\n",
+                ticket.ticket_id,
+                ticket.ticket_title,
+                ticket.ticket_description,
+                ticket.ticket_creation_date,
+                ticket.ticket_priority,
+                ticket.ticket_status,
+                ticket.ticket_assignedAgent);
+            } else {
+                //Se la riga è malformata, annullo l'operazione, annullo tutto e dico all'utente di parlare con un amministratore:
+                snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to assign agent, one ticket record is malformed, ask to Administrator.\033[0m\n");
+                flock(fileno(ticketFile), LOCK_UN);
+                fclose(ticketFile);
+                fclose(ticketFileUpdated);
+                remove("tickets_updated.txt");
+                return -1; //o return 1;?
+            }
         }
+        //arriva qui quando ha copiato tutte le righe
+        if(found == 0) {
+            //se non ha trovato il ticket e allora:
+            snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to assign agent, the ticket doesn not exists.\033[0m\n");
+            flock(fileno(ticketFile), LOCK_UN);
+            fclose(ticketFile);
+            fclose(ticketFileUpdated);
+            remove("tickets_updated.txt");
+            return 1; //insuccesso
+        }
+
+        //se arrivato qui invece, il ticket è stato trovato e modificato
         snprintf(buffer, bufferSize, "\033[1;32m[SUCCESS]: Ticket file updated successfully: Agent assigned.\033[0m\n");
         flock(fileno(ticketFile), LOCK_UN);
-        flock(fileno(ticketFileUpdated), LOCK_UN);
         fclose(ticketFile);
         fclose(ticketFileUpdated);
         remove("tickets.txt");
         rename("tickets_updated.txt", "tickets.txt");
-        return 1;
+        return 0; //successo
     }
     snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Invalid agent selection.\033[0m\n");
     return -1;
@@ -200,7 +262,6 @@ int assignTicket(const char *ticket_id, int agentChosen, char *buffer, size_t bu
 
 /*-------------------------------PRINT INFO TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 //questa funzione serve per findTicket() sopra
-
 int printTicket(const char *ticketLine, char *buffer, size_t bufferSize) {
     //questa funzione deve stampare solo e soltanto la linea dell'ID trovato (ovvero la riga nel formato, come segue è un esempio):
     char receivedLine[5000], *fields[7]; //7 campi nel ticket
