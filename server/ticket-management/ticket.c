@@ -259,7 +259,13 @@ int assignTicket(const char *ticket_id_to_find, int agentChosen, char *buffer, s
     snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Invalid agent selection.\033[0m\n");
     return -1;
 }
-/*-------------------------------MODIFY PRIORITY TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+/*-------------------------------MODIFY TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+//in realtà seguendo il ragionamento che facevo 
+//TODO: int modifyPriority(int clientSocketFd, int userChoice);
+//TODO: int modifyStatus(int clientSocketFd, int userChoice);
+/*
+Li posso mettere insieme! forse.... FIXME: 
+*/
 
 
 /*-------------------------------PRINT INFO TICKET---------------------------------------------------------------------------------------------------------------------------------*/
