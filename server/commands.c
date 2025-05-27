@@ -93,7 +93,7 @@ void handleClientCommunications(int clientSocketFd) {
             memset(ticket_ID, 0, sizeof(ticket_ID));
             break;
         }
-        case 4: {
+        case 4: { //TODO:
             //MODIFY PRIORITY TICKET
             // lo riceve cosi il server: 4|ID-NNNN|priority_chosen_number
             char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero

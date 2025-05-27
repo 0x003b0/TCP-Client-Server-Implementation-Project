@@ -212,8 +212,6 @@ int assignTicket(const char *ticket_id_to_find, int agentChosen, char *buffer, s
 
                 ticket.ticket_assignedAgent[strcspn(ticket.ticket_assignedAgent, "\n")] = '\0'; // Rimuove newline finale da agent name (se presente)
 
-                /*Qui potrei unire il codice, no?*/
-
                 if(strcmp(fields[0], ticket_id_to_find) == 0) {
                     strncpy(ticket.ticket_assignedAgent, agentName, sizeof(ticket.ticket_assignedAgent));
                     found = 1;
@@ -262,9 +260,8 @@ int assignTicket(const char *ticket_id_to_find, int agentChosen, char *buffer, s
     return -1;
 }
 /*-------------------------------MODIFY PRIORITY TICKET---------------------------------------------------------------------------------------------------------------------------------*/
-int modifyPriority() {
 
-}
+
 /*-------------------------------PRINT INFO TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 //questa funzione serve per findTicket() sopra
 int printTicket(const char *ticketLine, char *buffer, size_t bufferSize) {
