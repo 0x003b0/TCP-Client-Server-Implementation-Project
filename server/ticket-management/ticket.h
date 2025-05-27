@@ -28,7 +28,7 @@ struct ticketRecord {
 
 int findTicket(const char *ticket_id, char *buffer, size_t bufferSize);
 int createTicket(const char *ticket_title, const char *ticket_description, const int ticket_priority, char *buffer, size_t bufferSize);
-//TODO: int assignTicket(int clientSocketFd, int userChoice);
+int assignTicket(const char *ticket_id, int agentChosen, char *buffer, size_t bufferSize);
 //TODO: int modifyTicket(int clientSocketFd, int userChoice);
 //TODO: int registerUser(int clientSocketFd, int userChoice);
 
@@ -38,5 +38,6 @@ int printAgents(char *buffer, size_t bufferSize);
 int incrementTicketID(int *ticket_id);
 int currentDate(char *bufferCurrentDate, size_t bufferDateSize);
 int assignPriority(int priorityInt, char *bufferPriority, size_t bufferPrioritySize);
+int getAgentName(int agentChosen, char *bufferAgentName, size_t bufferAgentNameSize);
 
 #endif

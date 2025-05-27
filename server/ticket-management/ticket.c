@@ -150,6 +150,53 @@ int incrementTicketID(int *ticket_id) {
 
     return 0;
 }
+/*-------------------------------ASSIGN AGENT TO TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+int assignTicket(const char *ticket_id, int agentChosen, char *buffer, size_t bufferSize) {
+    FILE *ticketFile;
+    FILE *ticketFileUpdated;
+    char agentName[100]; 
+
+    if(getAgentName(agentChosen, agentName, sizeof(agentName)) == 0) {
+        //vuol dire che ha trovato l'agente e ha il nome
+    
+        ticketFile = fopen("tickets.txt", "r");
+        if (ticketFile == NULL) {
+            snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Cannot open tickets.txt for reading: %s\033[0m\n", strerror(errno));
+            return -1;
+        }
+
+        // File temporaneo dove riscriveremo tutto
+        ticketFileUpdated = fopen("tickets_updated.txt", "w");
+        if (ticketFileUpdated == NULL) {
+            fclose(ticketFile);
+            snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Cannot open temporary file: %s\033[0m\n", strerror(errno));
+            return -1;
+        }
+
+        //TODO: va lockato anche il file originale! ticketFile
+        //TODO: VA LOCKATO ticketFileUpdated con lock()
+
+        memset(line, 0, sizeof(line));
+
+
+        while(fgets(line, sizeof(line), ticketFile)) {
+            /*
+        finchè l'ID cercato non corrisponde a quello nel file, verrà copiata l'intera linea nel nuovo file ticketFileUpdated
+        quando trova l'ID cercato, questa linea verrà modificata, ovvero il valore del campo ticket_assignedAgent con agentName, poi verrà copiata (scritta) nel nuovo file
+        */
+        }
+        snprintf(buffer, bufferSize, "\033[1;32m[SUCCESS]: Ticket file updated successfully: Agent assigned.\033[0m\n");
+        flock(fileno(ticketFile), LOCK_UN);
+        flock(fileno(ticketFileUpdated), LOCK_UN);
+        fclose(ticketFile);
+        fclose(ticketFileUpdated);
+        remove("tickets.txt");
+        rename("tickets_updated.txt", "tickets.txt");
+        return 1;
+    }
+    snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Invalid agent selection.\033[0m\n");
+    return -1;
+}
 
 /*-------------------------------PRINT INFO TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 //questa funzione serve per findTicket() sopra
@@ -295,4 +342,36 @@ int assignPriority(int priorityChosen, char *bufferPriority, size_t bufferPriori
         break;
     }
 return 0;
+}
+/*-------------------------------AGENT NAME---------------------------------------------------------------------------------------------------------------------------------*/
+int getAgentName(int agentChosen, char *bufferAgentName, size_t bufferAgentNameSize) {
+    FILE *ticketAgents;
+    char fileLine[100];
+    int currentAgent = 1;
+
+    ticketAgents = fopen("agents.txt", "r");
+    if(ticketAgents == NULL) {
+        snprintf(bufferAgentName, bufferAgentNameSize, "\033[1;31m[ERROR]: Error opening agents file: %s\033[0m", strerror(errno));
+        return -1;
+    }
+
+    /*
+    nel file i record saranno cosi:
+    Mario|Rossi
+    Giulia|Bianchi
+    Francesco|Neri
+    Lucrezia|Verdi
+    */
+
+    while(fgets(fileLine, sizeof(fileLine), ticketAgents)) {
+        fileLine[strcspn(fileLine, "\n")] = 0; //// Rimuove il \n finale se presente
+        if(currentAgent == agentChosen) {
+            snprintf(bufferAgentName, bufferAgentNameSize, "%s", fileLine); //domanda, ma qui lo invia cosi: Mario|Rossi TODO: vedi dopo se levare il '|' 
+            fclose(ticketAgents);
+            return 0;
+        }
+        currentAgent++;
+    }
+    fclose(ticketAgents);
+    return -1; //agente non trovato
 }

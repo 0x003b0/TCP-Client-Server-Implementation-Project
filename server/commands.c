@@ -78,6 +78,9 @@ void handleClientCommunications(int clientSocketFd) {
             //ASSIGN TICKET
             // lo riceve cosi il server: 3|ID-NNNN|agent_chosen_number
             //TODO: fare una funzione che assegna gli agents/employees al ticket lato server
+            //assegnerà a: 
+            //2 dato: ticket_ID
+            //3 dato: assignedAgent (numero non char)
             break;
 
         case 4:
