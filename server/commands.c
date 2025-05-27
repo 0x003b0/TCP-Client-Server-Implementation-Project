@@ -22,6 +22,7 @@ void handleClientCommunications(int clientSocketFd) {
         char username[50], password[100];
         int ticket_priority;
         int agentNumberChosen;
+        int modifyChosen;
 
         if (byteReceivedFromClient <= 0) {
             printf("[INFO]: One client has been disconnected.\n"); 
@@ -80,7 +81,7 @@ void handleClientCommunications(int clientSocketFd) {
             // lo riceve cosi il server: 3|ID-NNNN|agent_chosen_number
             char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
             extractData = strtok(NULL, "|"); //extractData = ID-NNNN
-            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=username in username
+            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=ID-NNNN in ticket_ID
             extractData = strtok(NULL, "|"); //extractData = agent_chosen_number
             agentNumberChosen = atoi(extractData);
 
@@ -89,13 +90,26 @@ void handleClientCommunications(int clientSocketFd) {
             
             memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
             memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
-            memset(username, 0, sizeof(username));
-            memset(password, 0, sizeof(password));
+            memset(ticket_ID, 0, sizeof(ticket_ID));
             break;
         }
-        case 4:
-            /* code */
+        case 4: {
+            //MODIFY PRIORITY TICKET
+            // lo riceve cosi il server: 4|ID-NNNN|priority_chosen_number
+            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
+            extractData = strtok(NULL, "|"); //extractData = ID-NNNN
+            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=ID-NNNN in ticket_ID
+            extractData = strtok(NULL, "|"); //extractData = priority_chosen_number
+            modifyChosen = atoi(extractData);
+
+            //TODO: modifyPriority(ticket_ID, agentNumberChosen, bufferSendDataToClient, sizeof(bufferSendDataToClient));
+            send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
+            
+            memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
+            memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
+            memset(ticket_ID, 0, sizeof(ticket_ID));
             break;
+        }
         case 5: {
             //CREATE NEW USER 
             // lo riceve cosi il server: 5|username_value|passw_value
