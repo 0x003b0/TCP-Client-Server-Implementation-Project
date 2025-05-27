@@ -381,7 +381,7 @@ void assignTicket(int clientSocketFd, int userChoice) {
             memset(bufferSendDataToServer, 0, sizeof(bufferSendDataToServer));
             memset(bufferReceivedDataFromServer, 0, sizeof(bufferReceivedDataFromServer));
             //arrivati qui, ticket_ID avrà ancora il valore di sopra. perchè serve al server per sapere che ticket modificare
-            snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s|%s", userChoice, ticket_ID, agentChosen);
+            snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s|%d", userChoice, ticket_ID, agentChosen);
             send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
             recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
             // Print the server's response

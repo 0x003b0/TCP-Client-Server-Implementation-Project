@@ -21,6 +21,7 @@ void handleClientCommunications(int clientSocketFd) {
         char ticket_title[50],ticket_ID[10], ticket_description[200], ticket_status[10], ticket_assignedAgent[20];
         char username[50], password[100];
         int ticket_priority;
+        int agentNumberChosen;
 
         if (byteReceivedFromClient <= 0) {
             printf("[INFO]: One client has been disconnected.\n"); 
@@ -74,15 +75,24 @@ void handleClientCommunications(int clientSocketFd) {
             ticket_priority = 0;
             break;
         }
-        case 3:
+        case 3: {
             //ASSIGN TICKET
             // lo riceve cosi il server: 3|ID-NNNN|agent_chosen_number
-            //TODO: fare una funzione che assegna gli agents/employees al ticket lato server
-            //assegnerà a: 
-            //2 dato: ticket_ID
-            //3 dato: assignedAgent (numero non char)
-            break;
+            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
+            extractData = strtok(NULL, "|"); //extractData = ID-NNNN
+            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=username in username
+            extractData = strtok(NULL, "|"); //extractData = agent_chosen_number
+            agentNumberChosen = atoi(extractData);
 
+            assignTicket(ticket_ID, agentNumberChosen, bufferSendDataToClient, sizeof(bufferSendDataToClient));
+            send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
+            
+            memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
+            memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
+            memset(username, 0, sizeof(username));
+            memset(password, 0, sizeof(password));
+            break;
+        }
         case 4:
             /* code */
             break;

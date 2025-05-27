@@ -425,14 +425,22 @@ int getAgentName(int agentChosen, char *bufferAgentName, size_t bufferAgentNameS
     */
 
     while(fgets(fileLine, sizeof(fileLine), ticketAgents)) {
-        fileLine[strcspn(fileLine, "\n")] = 0; //// Rimuove il \n finale se presente
+        fileLine[strcspn(fileLine, "\n")] = 0; // Rimuove il \n finale se presente
+
         if(currentAgent == agentChosen) {
-            snprintf(bufferAgentName, bufferAgentNameSize, "%s", fileLine); //domanda, ma qui lo invia cosi: Mario|Rossi TODO: vedi dopo se levare il '|' 
+            //qui prende, per esempio "Mario|Rossi" che è il valore dentro fileLine e voglio farlo diventare "Mario Rossi" prima di scriverlo nel bufferAgentName, come fare? 
+            // Trova il carattere '|' e lo sostituisce con uno spazio
+            char *removeCharPipe = strchr(fileLine, '|'); //questo simbolo | è anche chiamato "Pipe"
+            if (removeCharPipe != NULL) {
+                *removeCharPipe = ' '; // Sostituisce '|' con spazio
+            }
+
+            snprintf(bufferAgentName, bufferAgentNameSize, "%s", fileLine);
             fclose(ticketAgents);
             return 0;
         }
         currentAgent++;
     }
     fclose(ticketAgents);
-    return -1; //agente non trovato
+    return -1; //agente non trovato o meglio return 1;?
 }
