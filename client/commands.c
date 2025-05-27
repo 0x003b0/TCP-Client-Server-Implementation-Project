@@ -313,7 +313,6 @@ void assignTicket(int clientSocketFd, int userChoice) {
         snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d|%s", userChoice, ticket_ID);
         send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
         recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
-        // Print the server's response
         printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
         /*
         la risposta del server sarà:
@@ -331,8 +330,14 @@ void assignTicket(int clientSocketFd, int userChoice) {
             snprintf(bufferSendDataToServer, sizeof(bufferSendDataToServer), "%d", userChoice);
             send(clientSocketFd, bufferSendDataToServer, strlen(bufferSendDataToServer), 0);
             recv(clientSocketFd, bufferReceivedDataFromServer, sizeof(bufferReceivedDataFromServer), 0);
+
             // Print the server's response
-            printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer); 
+            printf("[SERVER RESPONSE]: \n%s\n", bufferReceivedDataFromServer);
+
+            //se da qualche errore, torna al menu principale
+            if(strstr(bufferReceivedDataFromServer, "[ERROR]") != NULL ) {
+                return;
+            }
             //qui dovrebbe stampare gli impiegati
             /*
             [1] Mario Rossi
@@ -367,13 +372,8 @@ void assignTicket(int clientSocketFd, int userChoice) {
                 }
 
                 agentChosen = atoi(ticket_assignedAgent); // Convert string to integer (perché fgets legge stringa non int)
+                break;
 
-                //FIXME: QUESTO SARÀ DA MODIFICARE
-                if (agentChosen < 1 || agentChosen > 4) {
-                    printf("\033[1;31m[ERROR]: Invalid choice. Please select 1, 2, 3, or 4.\033[0m\n");
-                } else {
-                    break;
-                }
             } while (1);
 
             //qui avrà scelto con un numero, l'agente, pertanto verrà inviato al server:
