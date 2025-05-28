@@ -38,8 +38,7 @@ void handleClientCommands(int clientSocketFd) {
             assignTicket(clientSocketFd, userChoice);
             break;
         case 4:
-            printf("\033[1;31m[ERROR]: This function is not implemented yet.\033[0m\n");
-            //modifyTicket(clientSocketFd);
+            modifyTicket(clientSocketFd, userChoice);
             break;
         case 5:
             registerUser(clientSocketFd, userChoice);
@@ -745,7 +744,7 @@ void modifyPriority(int clientSocketFd, int userChoice, int modifyChosen, char *
         //vuol dire che non ha modificato bene 
         memset(buffer, 0, bufferSize);
         //memset(bufferAuthentication, 0, sizeof(bufferAuthentication));
-        return 1; //1 vuol dire insuccesso
+        return;
     } 
 
     printf("[SERVER RESPONSE]: \n%s Priority modified.\n", buffer);
@@ -802,7 +801,7 @@ void modifyStatus(int clientSocketFd, int userChoice, int modifyChosen, char *bu
         //vuol dire che non ha modificato bene 
         memset(buffer, 0, bufferSize);
         //memset(bufferAuthentication, 0, sizeof(bufferAuthentication));
-        return 1; //1 vuol dire insuccesso
+        return; //return 1 vuol dire insuccesso metto return normale no?
     } 
 
     printf("[SERVER RESPONSE]: \n%s Status modified.\n", buffer);

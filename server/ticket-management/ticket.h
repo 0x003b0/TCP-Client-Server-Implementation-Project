@@ -35,6 +35,7 @@ int printAgents(char *buffer, size_t bufferSize);
 int incrementTicketID(int *ticket_id);
 int currentDate(char *bufferCurrentDate, size_t bufferDateSize);
 int assignPriority(int priorityInt, char *bufferPriority, size_t bufferPrioritySize);
+int assignStatus(int statusChosen, char *bufferStatus, size_t bufferStatusSize);
 int getAgentName(int agentChosen, char *bufferAgentName, size_t bufferAgentNameSize);
 
 #endif
