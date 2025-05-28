@@ -261,13 +261,162 @@ int assignTicket(const char *ticket_id_to_find, int agentChosen, char *buffer, s
 }
 /*-------------------------------MODIFY TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 //in realtà seguendo il ragionamento che facevo 
-//TODO: int modifyPriority(int clientSocketFd, int userChoice);
-//TODO: int modifyStatus(int clientSocketFd, int userChoice);
+//int modifyPriority();
+//int modifyStatus();
 /*
-Li posso mettere insieme! forse.... FIXME: 
+Li posso mettere insieme!
+int modifyData(const char *ticket_id_to_find, int chosen_field_to_modify, const char *modifyField, char *buffer, size_t bufferSize);
 */
 
+/*
+PER METTERLI INSIEME QUESTO È IL RAGIONAMENTO:
+1) Apri il file tickets.txt
+2) cerca l'ID e nel mentre copia tutta la linea se non ha ID corrispondente nel nuovo file
+3) quando trovi ID: compare param modifyField [questo param è presente nella funzione]:
+    Se: 
+    - se chosen_field_to_modify == 1 allora modifica il la priorità
+        dato che nella funzione viene passato un numero (ovvero la sceltà di priorità da 1 a 4 inclusi), 
+        all'interno di questa funzione bisognerà chiamarne un altra che trasforma il numero in parola, 
+        ovvero assignPriority().
+        Assegnare il valore ad un buffer char chiamato "priorityName"
 
+    - se chosen_field_to_modify == 2 allora modifica lo status
+        dato che nella funzione viene passato un numero (ovvero la sceltà di status da 1 a 3 inclusi):
+        [1] In Progress
+        [2] Resolved
+        [3] Closed
+        all'interno di questa funzione bisognerà chiamarne un altra che trasforma il numero in parola, 
+        ovvero assignStatus().
+        Assegnare il valore ad un buffer char chiamato "statusName"
+
+    dopo, che sia chosen_field_to_modify == 1 o chosen_field_to_modify == 2, sovrascrive il valore scelto da modificare e poi 
+    riscrive l'intera linea nel nuovo file
+
+Tutto questo lo riprendo da assignTicket() ma con le leggeri modifiche
+*/
+//TODO:
+int modifyData(const char *ticketIDToFind, int fieldToModify, int valueChosen, char *buffer, size_t bufferSize) {
+    FILE *ticketFile;
+    FILE *ticketFileUpdated;
+    struct ticketRecord ticket;
+    char prioritytName[20];
+    char statustName[20]; 
+    int found = 0;
+
+    ticketFile = fopen("tickets.txt", "r");
+    if (ticketFile == NULL) {
+        snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Cannot open tickets.txt for reading: %s\033[0m\n", strerror(errno));
+        return -1;
+    }
+
+    // File temporaneo dove riscriveremo tutto
+    ticketFileUpdated = fopen("tickets_updated.txt", "w");
+    if (ticketFileUpdated == NULL) {
+        fclose(ticketFile);
+        snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Cannot open temporary file: %s\033[0m\n", strerror(errno));
+        return -1;
+    }
+
+    if(flock(fileno(ticketFile), LOCK_EX) == -1) {
+        snprintf(buffer, bufferSize, "Error locking tickets File: %s", strerror(errno));
+        fclose(ticketFile);
+        return -1;
+    }
+        
+    memset(line, 0, sizeof(line)); 
+    
+    while(fgets(line, sizeof(line), ticketFile)) {
+        /*
+        finchè l'ID cercato non corrisponde a quello nel file, verrà copiata l'intera linea nel nuovo file ticketFileUpdated
+        quando trova l'ID cercato, questa linea verrà modificata, ovvero il valore del campo ticket_assignedAgent con agentName, poi verrà copiata (scritta) nel nuovo file
+        */
+        char *fields[7];
+        char *token;
+        int i = 0;
+
+        char lineCopy[5000];
+        memset(lineCopy, 0, sizeof(lineCopy));
+        strncpy(lineCopy, line, sizeof(lineCopy));
+
+        token = strtok(lineCopy, "|");
+        while (token != NULL && i < 7) {
+            fields[i++] = token;
+            token = strtok(NULL, "|");
+        }
+
+        if(i == 7) {
+            sscanf(fields[0], "ID-%d", &ticket.ticket_id); 
+            strncpy(ticket.ticket_title, fields[1], sizeof(ticket.ticket_title));
+            strncpy(ticket.ticket_description, fields[2], sizeof(ticket.ticket_description));
+            strncpy(ticket.ticket_creation_date, fields[3], sizeof(ticket.ticket_creation_date));
+            strncpy(ticket.ticket_priority, fields[4], sizeof(ticket.ticket_priority));
+            strncpy(ticket.ticket_status, fields[5], sizeof(ticket.ticket_status));
+            strncpy(ticket.ticket_assignedAgent, fields[6], sizeof(ticket.ticket_assignedAgent));
+
+            ticket.ticket_assignedAgent[strcspn(ticket.ticket_assignedAgent, "\n")] = '\0'; // Rimuove newline finale da agent name (se presente)
+
+            //QUESTA È LA LOGICA GIUSTA:
+            if(strcmp(fields[0], ticketIDToFind) == 0) {
+                if(fieldToModify == 1) {
+                    assignPriority(valueChosen, prioritytName, sizeof(prioritytName)); 
+                    strncpy(ticket.ticket_priority, prioritytName, sizeof(ticket.ticket_priority));
+                    found = 1;
+                } else if (fieldToModify == 2) {
+                    assignStatus(valueChosen, statustName, sizeof(statustName)); 
+                    strncpy(ticket.ticket_status, statustName, sizeof(ticket.ticket_status));
+                    found = 1;
+                }
+                //so bene che il valore di fieldToModify è 1 o 2. Però dato che potrebbe succedere qualche problema,
+                //non mi fido e metto cmq gestione errore, o è ridondante? come vedi ho copiato qui sotto ciò che era scritto tra else {} dopo
+                //in realtá basta found? però qui ci troviamo davanti ad un altro tipo di errore...
+                snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to read the modify chosen field. Repeat the modify operation from main menu.\033[0m\n");
+                flock(fileno(ticketFile), LOCK_UN);
+                fclose(ticketFile);
+                fclose(ticketFileUpdated);
+                remove("tickets_updated.txt");
+                return -1;
+            }
+
+            //Scrive nel nuovo file
+            fprintf(ticketFileUpdated, "ID-%04d|%s|%s|%s|%s|%s|%s\n",
+                ticket.ticket_id,
+                ticket.ticket_title,
+                ticket.ticket_description,
+                ticket.ticket_creation_date,
+                ticket.ticket_priority,
+                ticket.ticket_status,
+                ticket.ticket_assignedAgent
+            );
+
+        } else {
+            //Se la riga è malformata, annullo l'operazione, annullo tutto e dico all'utente di parlare con un amministratore:
+            snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to modify ticket, one ticket record is malformed, ask to Administrator.\033[0m\n");
+            flock(fileno(ticketFile), LOCK_UN);
+            fclose(ticketFile);
+            fclose(ticketFileUpdated);
+            remove("tickets_updated.txt");
+            return -1; //o return 1;? io qui metterei 1 non -1...
+        }
+    }
+    //arriva qui quando ha copiato tutte le righe
+    if (found == 0) {
+        //se non ha trovato il ticket e allora:
+        snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to assign agent, the ticket doesn not exists.\033[0m\n");
+        flock(fileno(ticketFile), LOCK_UN);
+        fclose(ticketFile);
+        fclose(ticketFileUpdated);
+        remove("tickets_updated.txt");
+        return 1; //insuccesso
+    }
+    //se arrivato qui invece, il ticket è stato trovato e modificato
+    snprintf(buffer, bufferSize, "\033[1;32m[SUCCESS]: Ticket file updated successfully: \033[0m\n");
+    flock(fileno(ticketFile), LOCK_UN);
+    fclose(ticketFile);
+    fclose(ticketFileUpdated);
+    remove("tickets.txt");
+    rename("tickets_updated.txt", "tickets.txt");
+    return 0; //successo
+}
 /*-------------------------------PRINT INFO TICKET---------------------------------------------------------------------------------------------------------------------------------*/
 //questa funzione serve per findTicket() sopra
 int printTicket(const char *ticketLine, char *buffer, size_t bufferSize) {
@@ -451,4 +600,24 @@ int getAgentName(int agentChosen, char *bufferAgentName, size_t bufferAgentNameS
     }
     fclose(ticketAgents);
     return -1; //agente non trovato o meglio return 1;?
+}
+/*-------------------------------STATUS TICKET---------------------------------------------------------------------------------------------------------------------------------*/
+int assignStatus(int statusChosen, char *bufferStatus, size_t bufferStatusSize) {
+    switch (statusChosen) {
+    case 1:
+        snprintf(bufferStatus, bufferStatusSize, "Critical");
+        break;
+    case 2:
+        snprintf(bufferStatus, bufferStatusSize, "High");
+        break;
+
+    case 3:
+        snprintf(bufferStatus, bufferStatusSize, "Medium");
+        break;
+    
+    case 4:
+        snprintf(bufferStatus, bufferStatusSize, "Low");
+        break;
+    }
+return 0;
 }

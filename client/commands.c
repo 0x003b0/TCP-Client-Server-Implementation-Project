@@ -12,6 +12,7 @@ char bufferReceivedDataFromServer[5000];
 
 int exitFlag = 0;
 int isAdmin = 0;
+int chosenFieldToModify;
 
 void handleClientCommands(int clientSocketFd) {
     char bufferInputFromUser[3];
@@ -495,12 +496,11 @@ void modifyTicket(int clientSocketFd, int userChoice) {
                 modifyChosen = atoi(modifyOption);
 
                 if(modifyChosen == 1) {
-                    modifyPriority(clientSocketFd, userChoice, bufferSendDataToServer, sizeof(bufferSendDataToServer));
-                    return;
+                    modifyPriority(clientSocketFd, userChoice, modifyChosen, bufferSendDataToServer, sizeof(bufferSendDataToServer));
+                    return; // o break?
 
                 } else if (modifyChosen == 2) {
-                    TODO:
-                    //modifyStatus(clientSocketFd, userChoice, bufferSendDataToServer, sizeof(bufferSendDataToServer));
+                    modifyStatus(clientSocketFd, userChoice, modifyChosen, bufferSendDataToServer, sizeof(bufferSendDataToServer));
                     return; 
                 }
                 //va qui se l'utente non ha digitato nè 1 nè 2:
@@ -694,7 +694,7 @@ int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bu
     return 0; //che 0 sta per success, quindi si è autenticato con successo
 }
 /*-------------------------------MODIFY PRIORITY---------------------------------------------------------------------------------------------------------------------------------*/
-void modifyPriority(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize) {
+void modifyPriority(int clientSocketFd, int userChoice, int modifyChosen, char *buffer, size_t bufferSize) {
     int priorityChosen;
 
     do {
@@ -734,15 +734,82 @@ void modifyPriority(int clientSocketFd, int userChoice, char *buffer, size_t buf
     } while(1);
 
     userChoice = 4;
-    snprintf(buffer, bufferSize, "%d|%s|%d", userChoice, ticket_ID, priorityChosen);
+    //chosenFieldToModify = 1;
+    printf("[DEBUG]: Valore int di modifyChosen: " + modifyChosen); //DEBUG
+    snprintf(buffer, bufferSize, "%d|%d|%s|%d", userChoice, modifyChosen, ticket_ID, priorityChosen);
     send(clientSocketFd, buffer, strlen(buffer), 0);
     recv(clientSocketFd, buffer, bufferSize, 0);
-    printf("[SERVER RESPONSE]: \n%s\n", buffer);
-    /*
-    la risposta del server sarà:
-    [SERVER RESPONSE]:
-    [SUCCESS]: Ticket Priority modified successfully.
-    */
+    printf("[SERVER RESPONSE]: \n%s\n", buffer); //FIXME: PER DEBUG POI LEVALO
+
+    if(strstr(buffer, "[SUCCESS]: Ticket file updated successfully:") == NULL) {
+        //vuol dire che non ha modificato bene 
+        memset(buffer, 0, bufferSize);
+        //memset(bufferAuthentication, 0, sizeof(bufferAuthentication));
+        return 1; //1 vuol dire insuccesso
+    } 
+
+    printf("[SERVER RESPONSE]: \n%s Priority modified.\n", buffer);
     return; //ma non so se è necessario
 }
 /*-------------------------------MODIFY STATUS---------------------------------------------------------------------------------------------------------------------------------*/
+void modifyStatus(int clientSocketFd, int userChoice, int modifyChosen, char *buffer, size_t bufferSize) {
+    int statusChosen;
+
+    do {
+        printf("\033[1;34mAvailable Status:\033[0m\n");
+        printf("[1] In Progress\n");
+        printf("[2] Resolved\n");
+        printf("[3] Closed\n");
+        printf("\033[1m> Enter status:\033[0m ");
+
+        memset(ticket_status, 0, sizeof(ticket_status)); // Reset ticket_priority nel caso l'user sbagli dopo perché tanto ritorna qui
+        fgets(ticket_status, sizeof(ticket_status), stdin);
+        ticket_status[strcspn(ticket_status, "\n")] = 0; // Remove newline
+
+        if (strcmp(ticket_status, CANCEL_OPERATION_COMMAND) == 0) {
+            memset(ticket_status, 0, sizeof(ticket_status)); 
+            backToMainMenu();
+            return;
+        }
+
+        if (strlen(ticket_status) == 0) {
+            printf("\033[1;31m[ERROR]: Ticket status cannot be empty.\033[0m\n");
+            continue;
+        }
+
+        if (!isNumber(ticket_status)) {
+            printf("\033[1;31m[ERROR]: Please enter a valid number (1-3).\033[0m\n");
+            continue;
+        }
+        statusChosen = atoi(ticket_status); // Convert string to integer (perché fgets legge stringa non int)
+
+        if (statusChosen < 1 || statusChosen > 3) {
+            printf("\033[1;31m[ERROR]: Invalid choice. Please select 1, 2 or 3.\033[0m\n");
+        } else {
+            break;
+        }
+    } while(1);
+
+    userChoice = 4;
+    //chosenFieldToModify = 2;
+    printf("[DEBUG]: Valore int di modifyChosen: " + modifyChosen); //DEBUG
+    snprintf(buffer, bufferSize, "%d|%d|%s|%d", userChoice, modifyChosen, ticket_ID, statusChosen);
+    send(clientSocketFd, buffer, strlen(buffer), 0);
+    recv(clientSocketFd, buffer, bufferSize, 0);
+    printf("[SERVER RESPONSE]: \n%s\n", buffer); //FIXME: PER DEBUG POI LEVALO
+    
+    if(strstr(buffer, "[SUCCESS]: Ticket file updated successfully:") == NULL) {
+        //vuol dire che non ha modificato bene 
+        memset(buffer, 0, bufferSize);
+        //memset(bufferAuthentication, 0, sizeof(bufferAuthentication));
+        return 1; //1 vuol dire insuccesso
+    } 
+
+    printf("[SERVER RESPONSE]: \n%s Status modified.\n", buffer);
+    /*
+    la risposta del server sarà:
+    [SERVER RESPONSE]:
+    [SUCCESS]: Ticket Status modified successfully.
+    */
+    return; //ma non so se è necessario
+}

@@ -15,6 +15,6 @@ void backToMainMenu();
 int isNumber(const char *str);
 void registerUser(int clientSocketFd, int userChoice);
 int authenticateUser(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize);
-void modifyPriority(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize);
-//void modifyStatus(int clientSocketFd, int userChoice, char *buffer, size_t bufferSize);
+void modifyPriority(int clientSocketFd, int userChoice, int modifyChosen, char *buffer, size_t bufferSize);
+void modifyStatus(int clientSocketFd, int userChoice, int modifyChosen, char *buffer, size_t bufferSize);
 #endif

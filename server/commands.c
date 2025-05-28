@@ -22,7 +22,8 @@ void handleClientCommunications(int clientSocketFd) {
         char username[50], password[100];
         int ticket_priority;
         int agentNumberChosen;
-        int modifyChosen;
+        int modifyFieldChosen;
+        int valueChosen;
 
         if (byteReceivedFromClient <= 0) {
             printf("[INFO]: One client has been disconnected.\n"); 
@@ -95,14 +96,17 @@ void handleClientCommunications(int clientSocketFd) {
         }
         case 4: { //TODO:
             //MODIFY PRIORITY TICKET
-            // lo riceve cosi il server: 4|ID-NNNN|priority_chosen_number
+            // lo riceve cosi il server: 4|1|ID-NNNN|priority_chosen_number   oppure
+            // lo riceve cosi il server: 4|2|ID-NNNN|status_chosen_number
             char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
+            extractData = strtok(NULL, "|"); //extractData = 1 / 2
+            modifyFieldChosen = atoi(extractData);
             extractData = strtok(NULL, "|"); //extractData = ID-NNNN
             snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=ID-NNNN in ticket_ID
-            extractData = strtok(NULL, "|"); //extractData = priority_chosen_number
-            modifyChosen = atoi(extractData);
+            extractData = strtok(NULL, "|"); //extractData = priority_chosen_number / status_chosen_number
+            valueChosen = atoi(extractData);
 
-            //TODO: modifyPriority(ticket_ID, agentNumberChosen, bufferSendDataToClient, sizeof(bufferSendDataToClient));
+            modifyData(ticket_ID, modifyFieldChosen, valueChosen, bufferSendDataToClient, sizeof(bufferSendDataToClient));
             send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
             
             memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
@@ -154,9 +158,6 @@ void handleClientCommunications(int clientSocketFd) {
             memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
             memset(bufferSendDataToClient, 0, sizeof(bufferSendDataToClient));
         }
-
-        /*default:
-            break;*/
         }
     }
 }
