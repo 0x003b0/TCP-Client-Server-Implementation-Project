@@ -365,16 +365,17 @@ int modifyData(const char *ticketIDToFind, int fieldToModify, int valueChosen, c
                     assignStatus(valueChosen, statustName, sizeof(statustName)); 
                     strncpy(ticket.ticket_status, statustName, sizeof(ticket.ticket_status));
                     found = 1;
+                } else {
+                    //so bene che il valore di fieldToModify è 1 o 2. Però dato che potrebbe succedere qualche problema,
+                    //non mi fido e metto cmq gestione errore, o è ridondante? come vedi ho copiato qui sotto ciò che era scritto tra else {} dopo
+                    //in realtá basta found? però qui ci troviamo davanti ad un altro tipo di errore...
+                    snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to read the modify chosen field. Repeat the modify operation from main menu.\033[0m\n");
+                    flock(fileno(ticketFile), LOCK_UN);
+                    fclose(ticketFile);
+                    fclose(ticketFileUpdated);
+                    remove("tickets_updated.txt");
+                    return -1;
                 }
-                //so bene che il valore di fieldToModify è 1 o 2. Però dato che potrebbe succedere qualche problema,
-                //non mi fido e metto cmq gestione errore, o è ridondante? come vedi ho copiato qui sotto ciò che era scritto tra else {} dopo
-                //in realtá basta found? però qui ci troviamo davanti ad un altro tipo di errore...
-                snprintf(buffer, bufferSize, "\033[1;31m[ERROR]: Unable to read the modify chosen field. Repeat the modify operation from main menu.\033[0m\n");
-                flock(fileno(ticketFile), LOCK_UN);
-                fclose(ticketFile);
-                fclose(ticketFileUpdated);
-                remove("tickets_updated.txt");
-                return -1;
             }
 
             //Scrive nel nuovo file
