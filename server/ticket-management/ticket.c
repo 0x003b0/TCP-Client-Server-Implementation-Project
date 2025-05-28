@@ -606,18 +606,14 @@ int getAgentName(int agentChosen, char *bufferAgentName, size_t bufferAgentNameS
 int assignStatus(int statusChosen, char *bufferStatus, size_t bufferStatusSize) {
     switch (statusChosen) {
     case 1:
-        snprintf(bufferStatus, bufferStatusSize, "Critical");
+        snprintf(bufferStatus, bufferStatusSize, "In Progress");
         break;
     case 2:
-        snprintf(bufferStatus, bufferStatusSize, "High");
+        snprintf(bufferStatus, bufferStatusSize, "Resolved");
         break;
 
     case 3:
-        snprintf(bufferStatus, bufferStatusSize, "Medium");
-        break;
-    
-    case 4:
-        snprintf(bufferStatus, bufferStatusSize, "Low");
+        snprintf(bufferStatus, bufferStatusSize, "Closed");
         break;
     }
 return 0;

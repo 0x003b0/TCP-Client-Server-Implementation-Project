@@ -734,7 +734,7 @@ void modifyPriority(int clientSocketFd, int userChoice, int modifyChosen, char *
 
     userChoice = 4;
     //chosenFieldToModify = 1;
-    printf("[DEBUG]: Valore int di modifyChosen: %d" + modifyChosen); //DEBUG
+    //printf("[DEBUG]: Valore int di modifyChosen: %d" + modifyChosen); //DEBUG
     snprintf(buffer, bufferSize, "%d|%d|%s|%d", userChoice, modifyChosen, ticket_ID, priorityChosen);
     send(clientSocketFd, buffer, strlen(buffer), 0);
     recv(clientSocketFd, buffer, bufferSize, 0);
@@ -791,7 +791,7 @@ void modifyStatus(int clientSocketFd, int userChoice, int modifyChosen, char *bu
 
     userChoice = 4;
     //chosenFieldToModify = 2;
-    printf("[DEBUG]: Valore int di modifyChosen: %d" + modifyChosen); //DEBUG
+    //printf("[DEBUG]: Valore int di modifyChosen: %d" + modifyChosen); //DEBUG
     snprintf(buffer, bufferSize, "%d|%d|%s|%d", userChoice, modifyChosen, ticket_ID, statusChosen);
     send(clientSocketFd, buffer, strlen(buffer), 0);
     recv(clientSocketFd, buffer, bufferSize, 0);

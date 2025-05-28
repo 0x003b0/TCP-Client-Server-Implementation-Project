@@ -1,6 +1,7 @@
-ID-0001|Malware Found|I've found a strange behav in my pc, and earlier i dowloaded a program in unlegitimated sources.. ops...|27-05-2025|High|Open|Lucrezia Verdi
+ID-0001|Malware Found|I've found a strange behav in my pc, and earlier i dowloaded a program in unlegitimated sources.. ops...|27-05-2025|Low|Closed|Lucrezia Verdi
 ID-0002|Phishing mails|We've received sospicious mails from bank, please check 'em!|27-05-2025|Medium|Open|Mario Rossi
 ID-0003|Ransomware Victim|Our company is victim to ransomware, should we pay them? Please help us we can't access to our data!|27-05-2025|Critical|Open|Francesco Neri
 ID-0004|Martina Rosa Gatinha|Te amou|27-05-2025|Critical|Open|Mario Rossi
 ID-0005|Example|Lorem Ipsum|28-05-2025|Low|Open|Francesco Neri
 ID-0006|Title|Description|28-05-2025|High|Open|Unassigned
+ID-0007|Title2222|dijsfoijf|28-05-2025|High|Open|Unassigned
