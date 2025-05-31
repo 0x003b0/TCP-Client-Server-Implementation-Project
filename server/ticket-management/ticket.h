@@ -2,17 +2,6 @@
 #ifndef TICKET_H
 #define TICKET_H
 
-/*
-ticketRecord:
-[Ticket ID]: ID-NNNN
-[Ticket Title]: "Malware Detection"
-[Ticket Description]: "Has been detected a malware on the client system"
-[Ticket Creation Date]: DD-MM-YYYY
-[Ticket Priority]: "Critical/High/Medium/Low"
-[Ticket Status]: "Open/In Progress/Closed"
-[Ticket Assigned Agent]: "Agent Name"
-*/
-
 struct ticketRecord {
     int ticket_id;
     char ticket_title[50];
@@ -22,9 +11,6 @@ struct ticketRecord {
     char ticket_status[15];
     char ticket_assignedAgent[50];
 };
-
-
-//LE FACCIO DI TIPO int PER GESTIRE MEGLIO GLI ERRORI
 
 int findTicket(const char *ticket_id, char *buffer, size_t bufferSize);
 int createTicket(const char *ticket_title, const char *ticket_description, const int ticket_priority, char *buffer, size_t bufferSize);

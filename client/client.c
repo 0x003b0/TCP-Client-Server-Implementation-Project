@@ -26,24 +26,16 @@ int main (int argc, char *argv[]) {
         }
     }
 
-    //CREAZIONE SOCKET CLIENT
     if ((clientSocketFd = socket(AF_INET, SOCK_STREAM, 0)) == -1) {
         perror("[ERROR]: Socket client creation failed.");
         return EXIT_FAILURE;
     }
-    memset(serverAddrPtr, 0, serverAddrLen); // Inizializza la struttura a zero
+    memset(serverAddrPtr, 0, serverAddrLen);
 
     serverAddr.sin_family = AF_INET;
     serverAddr.sin_port = htons(port);
-    int convertIPStringToBinary = inet_pton(AF_INET, argv[1], &serverAddr.sin_addr); // conversione da stringa a indirizzo IP server (il valore viene immagazzinato in &serverAddr.sin_addr)
-    /*
-    questo: inet_pton(AF_INET, argv[1], &serverAddr.sin_addr); serve per la conversione da stringa a (binario) indirizzo IP server perché:
-    Quando nella terminale faccio: ./client IP_ADDRESS PORT
-    il valore argv[1] è una stringa: "127.0.0.1"
-    ma il campo serverAddr.sin_addr vuole un numero binario a 32 bit in network byte order, non una stringa [&serverAddr.sin_addr]. (usato in connect() dopo
-    che sarebbe serverAddrPtr, vedi secondo argomento della funzione connect).
-    */
-   //CONTROLLO SULL'INDIRIZZO IP, SE NON E' VALIDO restituisce errore
+    int convertIPStringToBinary = inet_pton(AF_INET, argv[1], &serverAddr.sin_addr);
+
    if(convertIPStringToBinary != 1) {
        fprintf(stderr, "[ERROR]: Invalid IP address format.\n");
        close(clientSocketFd);
@@ -61,15 +53,3 @@ int main (int argc, char *argv[]) {
         return 0;
     }
 }
-
-/*
-NOTA: perror() vs fprintf(stderr, ...) 
-
-Nelle SystemCall come:
-- socket()
-- connect()
-si usa perror() per stampare l'errore, perché perror() stampa il messaggio di errore associato all'errno, che viene impostato automaticamente dalle SystemCall in caso di errore.
-
-Nel caso di messaggi di errore personalizzati, come in questo caso, si usa fprintf(stderr, ...) per stampare il messaggio di errore personalizzato.
-vedi riga codice
-*/

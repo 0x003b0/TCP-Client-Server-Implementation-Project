@@ -14,11 +14,9 @@ void handleClientCommunications(int clientSocketFd) {
     char bufferSendDataToClient[5000];
 
     while (1) {
-        //Pulisco il buffer di ricezione prima di ricevere nuovi dati
         memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
-        // Legge dati dal client, Ricevo dati dal client (lascio spazio per il '\0' ecco perchè il -1)
         int byteReceivedFromClient = recv(clientSocketFd, bufferReceivedDataFromClient, sizeof(bufferReceivedDataFromClient) - 1, 0);
-        char ticket_title[50],ticket_ID[10], ticket_description[200], ticket_status[10], ticket_assignedAgent[20];
+        char ticket_title[50],ticket_ID[10], ticket_description[200];
         char username[50], password[100];
         int ticket_priority;
         int agentNumberChosen;
@@ -30,21 +28,16 @@ void handleClientCommunications(int clientSocketFd) {
             break;
         }
 
-        bufferReceivedDataFromClient[byteReceivedFromClient] = '\0'; // questo perché recv non aggiunge il terminatore di stringa e serve per funzione come: strlen, strcmp, etc.
-        printf("\033[1;32m[INFO]: Received command from client: %s\033[0m\n", bufferReceivedDataFromClient); // Debug
-
-        int clientOption = bufferReceivedDataFromClient[0] - '0'; // Convert char to int 
+        bufferReceivedDataFromClient[byteReceivedFromClient] = '\0';
+        int clientOption = bufferReceivedDataFromClient[0] - '0';
 
         switch (clientOption) {
         case 1: {
-            //FIND TICKET
-            // il server in questo caso riceverà i dati cosi: sceltanumero|idticketdacercare
-            //divido dati usando strtok()
-            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
-            extractData = strtok(NULL, "|"); //extractData = dato1 che sarebbe l'id
-            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=dato1 in ticket_ID
-
-            printf("[DEBUG]: ticket_ID='%s'\n", ticket_ID); //debug
+            // CERCA TICKET
+            // Server riceverà i dati come segue: sceltanumero|ticketIDdacercare
+            char *extractData = strtok(bufferReceivedDataFromClient, "|");
+            extractData = strtok(NULL, "|");
+            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData);
             
             findTicket(ticket_ID, bufferSendDataToClient, sizeof(bufferSendDataToClient));
             send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
@@ -55,19 +48,17 @@ void handleClientCommunications(int clientSocketFd) {
             break;
         }
         case 2: {
-            //CREATE TICKET
-            //il server in questo caso riceverà i dati cosi: sceltanumero|titoloticket|descrizioneticket|numeropriorità
-            //divido dati usando strtok()
-            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
-            extractData = strtok(NULL, "|"); //extractData = dato1
-            snprintf(ticket_title, sizeof(ticket_title), "%s", extractData); //copio il valore di extractData=dato1 in ticket_title
-            extractData = strtok(NULL, "|"); //extractData = dato2
+            // CREAZIONE TICKET
+            // Server riceverà i dati come segue: sceltanumero|titoloticket|descrizioneticket|numeropriorità
+            char *extractData = strtok(bufferReceivedDataFromClient, "|");
+            extractData = strtok(NULL, "|");
+            snprintf(ticket_title, sizeof(ticket_title), "%s", extractData);
+            extractData = strtok(NULL, "|");
             snprintf(ticket_description, sizeof(ticket_description), "%s", extractData);
-            extractData = strtok(NULL, "|"); //extractData = numeropriorità
+            extractData = strtok(NULL, "|");
             ticket_priority = atoi(extractData);
 
             createTicket(ticket_title, ticket_description, ticket_priority, bufferSendDataToClient, sizeof(bufferSendDataToClient));
-
             send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
             
             memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));
@@ -78,12 +69,12 @@ void handleClientCommunications(int clientSocketFd) {
             break;
         }
         case 3: {
-            //ASSIGN TICKET
-            // lo riceve cosi il server: 3|ID-NNNN|agent_chosen_number
-            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
-            extractData = strtok(NULL, "|"); //extractData = ID-NNNN
-            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=ID-NNNN in ticket_ID
-            extractData = strtok(NULL, "|"); //extractData = agent_chosen_number
+            // ASSEGNAZIONE TICKET
+            // Server riceverà i dati come segue: sceltanumero|ticketID|numeroagente
+            char *extractData = strtok(bufferReceivedDataFromClient, "|");
+            extractData = strtok(NULL, "|");
+            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData);
+            extractData = strtok(NULL, "|");
             agentNumberChosen = atoi(extractData);
 
             assignTicket(ticket_ID, agentNumberChosen, bufferSendDataToClient, sizeof(bufferSendDataToClient));
@@ -94,16 +85,16 @@ void handleClientCommunications(int clientSocketFd) {
             memset(ticket_ID, 0, sizeof(ticket_ID));
             break;
         }
-        case 4: { //TODO:
-            //MODIFY PRIORITY TICKET
-            // lo riceve cosi il server: 4|1|ID-NNNN|priority_chosen_number   oppure
-            // lo riceve cosi il server: 4|2|ID-NNNN|status_chosen_number
-            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
-            extractData = strtok(NULL, "|"); //extractData = 1 / 2
+        case 4: {
+            // MODIFICA PRIORITÀ/STATO TICKET
+            // Server riceverà i dati come segue (Priorità): sceltanumero|1|ticketID|numeropriorità   
+            // Server riceverà i dati come segue (Stato): sceltanumero|2|ticketID|numerostato
+            char *extractData = strtok(bufferReceivedDataFromClient, "|");
+            extractData = strtok(NULL, "|");
             modifyFieldChosen = atoi(extractData);
-            extractData = strtok(NULL, "|"); //extractData = ID-NNNN
-            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData); //copio il valore di extractData=ID-NNNN in ticket_ID
-            extractData = strtok(NULL, "|"); //extractData = priority_chosen_number / status_chosen_number
+            extractData = strtok(NULL, "|");
+            snprintf(ticket_ID, sizeof(ticket_ID), "%s", extractData);
+            extractData = strtok(NULL, "|");
             valueChosen = atoi(extractData);
 
             modifyData(ticket_ID, modifyFieldChosen, valueChosen, bufferSendDataToClient, sizeof(bufferSendDataToClient));
@@ -115,13 +106,13 @@ void handleClientCommunications(int clientSocketFd) {
             break;
         }
         case 5: {
-            //CREATE NEW USER 
-            // lo riceve cosi il server: 5|username_value|passw_value
-            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
-            extractData = strtok(NULL, "|"); //extractData = username
-            snprintf(username, sizeof(username), "%s", extractData); //copio il valore di extractData=username in username
-            extractData = strtok(NULL, "|"); //extractData = password
-            snprintf(password, sizeof(password), "%s", extractData); //copio il valore di extractData=password in password
+            // REGISTRAZIONE NUOVO UTENTE 
+            // Server riceverà i dati come segue: sceltanumero|username|password
+            char *extractData = strtok(bufferReceivedDataFromClient, "|");
+            extractData = strtok(NULL, "|");
+            snprintf(username, sizeof(username), "%s", extractData);
+            extractData = strtok(NULL, "|");
+            snprintf(password, sizeof(password), "%s", extractData);
 
             addUser(username, password, bufferSendDataToClient, sizeof(bufferSendDataToClient));
             send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
@@ -133,13 +124,13 @@ void handleClientCommunications(int clientSocketFd) {
             break;
         }
         case 6: {
-            //AUTHENTICATION USER 
-            // lo riceve cosi il server: 6|username_value_auth|passw_value_auth
-            char *extractData = strtok(bufferReceivedDataFromClient, "|"); //extractData = sceltanumero
-            extractData = strtok(NULL, "|"); //extractData = username
-            snprintf(username, sizeof(username), "%s", extractData); //copio il valore di extractData=username in username
-            extractData = strtok(NULL, "|"); //extractData = password
-            snprintf(password, sizeof(password), "%s", extractData); //copio il valore di extractData=password in password
+            // AUTENTICAZIONE UTENTE 
+            // Server riceverà i dati come segue: sceltanumero|username|password
+            char *extractData = strtok(bufferReceivedDataFromClient, "|");
+            extractData = strtok(NULL, "|");
+            snprintf(username, sizeof(username), "%s", extractData);
+            extractData = strtok(NULL, "|");
+            snprintf(password, sizeof(password), "%s", extractData);
 
             logIn(username, password, bufferSendDataToClient, sizeof(bufferSendDataToClient));
             send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
@@ -151,8 +142,8 @@ void handleClientCommunications(int clientSocketFd) {
             break;
         }
         case 7: {
-            //PRINT AGENTS/EMPLOYEE
-            // lo riceve cosi il server: 7
+            // STAMPA AGENTI
+            // Server riceverà i dati come segue: sceltanumero
             printAgents(bufferSendDataToClient, sizeof(bufferSendDataToClient));
             send(clientSocketFd, bufferSendDataToClient, strlen(bufferSendDataToClient), 0);
             memset(bufferReceivedDataFromClient, 0, sizeof(bufferReceivedDataFromClient));

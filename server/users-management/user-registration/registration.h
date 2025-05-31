@@ -11,5 +11,6 @@ struct userRecord {
 };
 
 int addUser(const char *username, const char *password, char *buffer, size_t bufferSize);
+int checkExistingUser(const char *username, char *buffer, size_t bufferSize);
 
 #endif
